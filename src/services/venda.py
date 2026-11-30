@@ -9,7 +9,7 @@ from src.models import Usuario, Venda, VendaItens
 from src.repositories.cliente_repository import ClienteRepository
 from src.repositories.produto_repository import ProdutoRepository
 from src.repositories.venda_repository import VendaRepository
-from src.services.estoque_service import EstoqueService
+from src.services.estoque import EstoqueService
 from src.utils.filtro_datas import FiltroDatas
 from src.utils.fuso import FUSO_HORARIO
 

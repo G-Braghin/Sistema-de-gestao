@@ -13,11 +13,11 @@ from src.api.dependencies.services import (
 from src.api.security import criar_token
 from src.database.database import get_db
 from src.enums import PapelEnum
-from src.services.autenticacao_service import AutenticacaoService
-from src.services.cliente_service import ClienteService
-from src.services.estoque_service import EstoqueService
-from src.services.usuario_service import UsuarioService
-from src.services.venda_service import VendaService
+from src.services.autenticacao import AutenticacaoService
+from src.services.cliente import ClienteService
+from src.services.estoque import EstoqueService
+from src.services.usuario import UsuarioService
+from src.services.venda import VendaService
 from src.settings import Settings
 from tests.estoque.conftest import MovFactory
 from tests.usuarios.conftest import UserFactory

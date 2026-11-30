@@ -11,7 +11,7 @@ from src.enums import PapelEnum
 from src.models import Base
 from src.repositories.cliente_repository import ClienteRepository
 from src.repositories.produto_repository import ProdutoRepository
-from src.services.estoque_service import EstoqueService
+from src.services.estoque import EstoqueService
 from tests.clientes.conftest import ClienteFatory
 from tests.produtos.conftest import ProductFactory
 from tests.usuarios.conftest import UserFactory

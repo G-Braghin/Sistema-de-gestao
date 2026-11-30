@@ -209,7 +209,7 @@ def test_listar_resumo_com_datas_invalidas(
 )
 def test_obter_datas_filtro(venda_service, filtro, inicio, final):
     agora_utc = datetime(2026, 1, 1, 2, 30, tzinfo=timezone.utc)
-    with patch('src.services.venda_service.datetime', wraps=datetime) as relogio:
+    with patch('src.services.venda.datetime', wraps=datetime) as relogio:
         relogio.now.side_effect = agora_utc.astimezone
         resultado = venda_service._obter_datas_filtro(filtro)
 

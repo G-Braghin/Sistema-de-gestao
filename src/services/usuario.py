@@ -1,7 +1,7 @@
 from src.enums import PapelEnum
 from src.models import Usuario
 from src.repositories.usuario_repository import UsuarioRepository
-from src.services.autenticacao_service import AutenticacaoService
+from src.services.autenticacao import AutenticacaoService
 from src.settings import Settings
 
 

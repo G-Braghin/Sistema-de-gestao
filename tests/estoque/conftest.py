@@ -7,7 +7,7 @@ from src.enums import MotivoMovimentacao, TipoMovimentacao
 from src.models import Movimentacao
 from src.repositories.movimentacao_repository import MovimentacaoRepository
 from src.repositories.produto_repository import ProdutoRepository
-from src.services.estoque_service import EstoqueService
+from src.services.estoque import EstoqueService
 
 
 class MovFactory(factory.Factory):

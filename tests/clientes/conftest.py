@@ -4,7 +4,7 @@ from faker import Faker
 
 from src.models import Cliente
 from src.repositories.cliente_repository import ClienteRepository
-from src.services.cliente_service import ClienteService
+from src.services.cliente import ClienteService
 
 fake = Faker('pt_BR')
 
