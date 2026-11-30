@@ -1,6 +1,6 @@
 from pwdlib import PasswordHash
 
-from src.repositories.usuario_repository import UsuarioRepository
+from src.repositories.usuario import UsuarioRepository
 
 
 class AutenticacaoService:

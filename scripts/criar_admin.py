@@ -1,5 +1,5 @@
 from src.database.database import get_session
-from src.repositories.usuario_repository import UsuarioRepository
+from src.repositories.usuario import UsuarioRepository
 from src.services.autenticacao import AutenticacaoService
 from src.services.usuario import UsuarioService
 

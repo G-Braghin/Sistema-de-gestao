@@ -6,9 +6,9 @@ from src.dtos.relatorio_venda_resumo import RelatorioVendaResumo
 from src.dtos.venda_resumo import VendaResumo
 from src.enums import MotivoMovimentacao, PapelEnum, StatusVenda
 from src.models import Usuario, Venda, VendaItens
-from src.repositories.cliente_repository import ClienteRepository
-from src.repositories.produto_repository import ProdutoRepository
-from src.repositories.venda_repository import VendaRepository
+from src.repositories.cliente import ClienteRepository
+from src.repositories.produto import ProdutoRepository
+from src.repositories.venda import VendaRepository
 from src.services.estoque import EstoqueService
 from src.utils.filtro_datas import FiltroDatas
 from src.utils.fuso import FUSO_HORARIO

@@ -7,7 +7,7 @@ from pytest_mock import MockerFixture
 
 from src.enums import StatusVenda
 from src.models import Venda, VendaItens
-from src.repositories.venda_repository import VendaRepository
+from src.repositories.venda import VendaRepository
 from src.services.venda import VendaService
 
 

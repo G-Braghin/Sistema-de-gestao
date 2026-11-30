@@ -1,8 +1,8 @@
 from src.dtos.relatorio_estoque_resumo import RelatorioEstoqueResumo
 from src.enums import MotivoMovimentacao, PapelEnum, TipoMovimentacao
 from src.models import Movimentacao, Produto, Usuario
-from src.repositories.movimentacao_repository import MovimentacaoRepository
-from src.repositories.produto_repository import ProdutoRepository
+from src.repositories.movimentacao import MovimentacaoRepository
+from src.repositories.produto import ProdutoRepository
 
 PRODUTO_NAO_ENCONTRADO = 'Produto nao encontrado!'
 

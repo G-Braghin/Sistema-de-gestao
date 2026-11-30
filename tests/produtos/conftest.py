@@ -2,7 +2,7 @@ import factory
 import pytest
 
 from src.models import Produto
-from src.repositories.produto_repository import ProdutoRepository
+from src.repositories.produto import ProdutoRepository
 from src.services.produto import ProdutoService
 
 

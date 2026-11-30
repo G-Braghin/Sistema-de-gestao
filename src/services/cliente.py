@@ -2,7 +2,7 @@ import re
 
 from src.enums import PapelEnum
 from src.models import Cliente, Usuario
-from src.repositories.cliente_repository import ClienteRepository
+from src.repositories.cliente import ClienteRepository
 
 CLIENTE_NAO_ATIVO = 'Cliente esta desativado.'
 CLIENTE_NAO_ENCONTRADO = 'Cliente nao encontrado.'

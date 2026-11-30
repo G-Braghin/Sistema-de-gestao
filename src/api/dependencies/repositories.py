@@ -3,11 +3,11 @@ from typing import Annotated
 from fastapi import Depends
 
 from src.api.dependencies.database import SessionDep
-from src.repositories.cliente_repository import ClienteRepository
-from src.repositories.movimentacao_repository import MovimentacaoRepository
-from src.repositories.produto_repository import ProdutoRepository
-from src.repositories.usuario_repository import UsuarioRepository
-from src.repositories.venda_repository import VendaRepository
+from src.repositories.cliente import ClienteRepository
+from src.repositories.movimentacao import MovimentacaoRepository
+from src.repositories.produto import ProdutoRepository
+from src.repositories.usuario import UsuarioRepository
+from src.repositories.venda import VendaRepository
 
 
 def get_usuario_repository(session: SessionDep) -> UsuarioRepository:

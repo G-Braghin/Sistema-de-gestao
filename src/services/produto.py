@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 from src.models import Produto
-from src.repositories.produto_repository import ProdutoRepository
+from src.repositories.produto import ProdutoRepository
 
 PRODUTO_NAO_ENCONTRADO = 'Produto nao encontrado!'
 

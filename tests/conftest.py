@@ -9,8 +9,8 @@ from testcontainers.community.postgres import PostgresContainer
 
 from src.enums import PapelEnum
 from src.models import Base
-from src.repositories.cliente_repository import ClienteRepository
-from src.repositories.produto_repository import ProdutoRepository
+from src.repositories.cliente import ClienteRepository
+from src.repositories.produto import ProdutoRepository
 from src.services.estoque import EstoqueService
 from tests.clientes.conftest import ClienteFatory
 from tests.produtos.conftest import ProductFactory

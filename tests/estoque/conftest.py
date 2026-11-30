@@ -5,8 +5,8 @@ from pytest_mock import MockerFixture
 
 from src.enums import MotivoMovimentacao, TipoMovimentacao
 from src.models import Movimentacao
-from src.repositories.movimentacao_repository import MovimentacaoRepository
-from src.repositories.produto_repository import ProdutoRepository
+from src.repositories.movimentacao import MovimentacaoRepository
+from src.repositories.produto import ProdutoRepository
 from src.services.estoque import EstoqueService
 
 

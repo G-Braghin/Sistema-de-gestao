@@ -5,7 +5,7 @@ from pytest_mock import MockerFixture
 
 from src.enums import PapelEnum
 from src.models import Usuario
-from src.repositories.usuario_repository import UsuarioRepository
+from src.repositories.usuario import UsuarioRepository
 from src.services.autenticacao import AutenticacaoService
 from src.services.usuario import UsuarioService
 
