@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Enum, ForeignKey, Numeric, func
+from sqlalchemy import Column, ForeignKey, Numeric, Table, func
 from sqlalchemy.orm import (
     DeclarativeBase,
     Mapped,
@@ -10,11 +10,38 @@ from sqlalchemy.orm import (
     relationship,
 )
 
-from src.enums import MotivoMovimentacao, PapelEnum, StatusVenda, TipoMovimentacao
+from src.enums import MotivoMovimentacao, StatusVenda, TipoMovimentacao
 
 
 class Base(MappedAsDataclass, DeclarativeBase):
     pass
+
+
+papel_permissoes = Table(
+    'papel_permissoes',
+    Base.metadata,
+    Column('id_papel', ForeignKey('papeis.id', ondelete='CASCADE'), primary_key=True),
+    Column(
+        'id_permissao',
+        ForeignKey('permissoes.id', ondelete='CASCADE'),
+        primary_key=True,
+        index=True,
+    ),
+)
+
+papel_usuario = Table(
+    'papel_usuarios',
+    Base.metadata,
+    Column(
+        'id_usuario', ForeignKey('usuarios.id', ondelete='CASCADE'), primary_key=True
+    ),
+    Column(
+        'id_papel',
+        ForeignKey('papeis.id', ondelete='CASCADE'),
+        primary_key=True,
+        index=True,
+    ),
+)
 
 
 class Usuario(Base):
@@ -23,10 +50,56 @@ class Usuario(Base):
     id: Mapped[int] = mapped_column(primary_key=True, init=False)
     nome: Mapped[str]
     senha: Mapped[str]
-    papel: Mapped[PapelEnum] = mapped_column(
-        Enum(PapelEnum), default=PapelEnum.FUNCIONARIO
-    )
     ativo: Mapped[bool] = mapped_column(default=True)
+    protegido: Mapped[bool] = mapped_column(default=False)
+
+    papeis: Mapped[list[Papel]] = relationship(
+        secondary=papel_usuario,
+        lazy='selectin',
+        back_populates='usuarios',
+        default_factory=list,
+        passive_deletes=True,
+    )
+
+
+class Papel(Base):
+    __tablename__ = 'papeis'
+
+    id: Mapped[int] = mapped_column(primary_key=True, init=False)
+    nome: Mapped[str] = mapped_column(unique=True)
+    descricao: Mapped[str | None] = mapped_column(default=None)
+    protegido: Mapped[bool] = mapped_column(default=False)
+
+    usuarios: Mapped[list[Usuario]] = relationship(
+        secondary=papel_usuario,
+        lazy='select',
+        back_populates='papeis',
+        default_factory=list,
+        passive_deletes=True,
+    )
+
+    permissoes: Mapped[list[Permissao]] = relationship(
+        secondary=papel_permissoes,
+        lazy='select',
+        back_populates='papeis',
+        default_factory=list,
+        passive_deletes=True,
+    )
+
+
+class Permissao(Base):
+    __tablename__ = 'permissoes'
+
+    id: Mapped[int] = mapped_column(primary_key=True, init=False)
+    codigo: Mapped[str] = mapped_column(unique=True)
+    descricao: Mapped[str | None] = mapped_column(default=None)
+
+    papeis: Mapped[list[Papel]] = relationship(
+        secondary=papel_permissoes,
+        back_populates='permissoes',
+        default_factory=list,
+        passive_deletes=True,
+    )
 
 
 class Cliente(Base):
