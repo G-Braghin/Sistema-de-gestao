@@ -1,0 +1,41 @@
+from src.enums import PermissaoCodigo
+from src.models import Permissao
+from src.repositories.rbac import RbacRepository
+
+
+class RbacService:
+    def __init__(self, repository: RbacRepository):
+        self.repository = repository
+
+    def sincronizar_permissoes(self):
+        permissoes_sistema = {perm.value: perm.descricao for perm in PermissaoCodigo}
+        permissoes_banco = {
+            perm.codigo: perm for perm in self.repository.listar_permissoes()
+        }
+
+        permissoes_add = []
+        permissoes_del = []
+        atualizadas = 0
+
+        for codigo, descricao in permissoes_sistema.items():
+            existe_banco = permissoes_banco.get(codigo)
+            if existe_banco is None:
+                permissoes_add.append(Permissao(codigo=codigo, descricao=descricao))
+            elif existe_banco.descricao != descricao:
+                existe_banco.descricao = descricao
+                atualizadas += 1
+
+        for codigo, permissao in permissoes_banco.items():
+            if codigo not in permissoes_sistema:
+                permissoes_del.append(permissao)
+
+        if permissoes_add:
+            self.repository.adicionar_permissoes(permissoes_add)
+        if permissoes_del:
+            self.repository.deletar_permissoes(permissoes_del)
+
+        return {
+            'adicionadas': len(permissoes_add),
+            'atualizadas': atualizadas,
+            'removidas': len(permissoes_del),
+        }
