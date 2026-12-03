@@ -1,6 +1,12 @@
 from enum import StrEnum
 
 
+class PapelEnum(StrEnum):
+    ADMIN = 'Administrador'
+    GERENTE = 'Gerente'
+    FUNCIONARIO = 'Funcionario'
+
+
 class TipoMovimentacao(StrEnum):
     ENTRADA = 'Entrada'
     SAIDA = 'Saida'
@@ -34,6 +40,7 @@ class PermissaoCodigo(StrEnum):
     USUARIO_LISTAR = 'usuario:listar', 'Permite visualizar resumo de usuario'
     USUARIO_VISUALIZAR = 'usuario:visualizar', 'Permite visualizar detalhes de usuario'
     USUARIO_ALTERAR_STATUS = 'usuario:alterar_status', 'Permite Ativa/Desativar usuario'
+    EDITAR_PERFIL = 'usuario:editar_perfil', 'Permiter editar o proprio perfil'
 
     # Papel
     PAPEL_GERENCIAR = 'papel:gerenciar', 'Gerenciar papeis e suas permissoes'

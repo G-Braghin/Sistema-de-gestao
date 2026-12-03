@@ -6,6 +6,7 @@ from src.api.routers import (
     estoque,
     gerenciamento_usuarios,
     produto,
+    rbac,
     relatorio,
     usuarios,
     venda,
@@ -21,3 +22,4 @@ app.include_router(produto.router)
 app.include_router(estoque.router)
 app.include_router(venda.router)
 app.include_router(relatorio.router)
+app.include_router(rbac.router)

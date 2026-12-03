@@ -1,5 +1,5 @@
 from src.enums import PermissaoCodigo
-from src.models import Permissao
+from src.models import Papel, Permissao
 from src.repositories.rbac import RbacRepository
 
 
@@ -39,3 +39,21 @@ class RbacService:
             'atualizadas': atualizadas,
             'removidas': len(permissoes_del),
         }
+
+    def criar_papel(
+        self, nome: str, descricao: str, codigos_permissoes: list[str]
+    ) -> Papel:
+        if self.repository.buscar_papel_nome(nome):
+            raise ValueError('Ja existe um papel com este nome.')
+
+        codigos = set(codigos_permissoes)
+        permissoes = self.repository.buscar_permissoes_codigos(codigos)
+
+        codi_inavalido = sorted(codigos - {perm.codigo for perm in permissoes})
+
+        if codi_inavalido:
+            raise ValueError(f'Permissoes inexistentes: {codi_inavalido}')
+
+        papel = Papel(nome=nome, descricao=descricao, permissoes=permissoes)
+
+        return self.repository.criar_papel(papel)

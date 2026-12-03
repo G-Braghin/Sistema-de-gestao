@@ -6,6 +6,7 @@ from src.api.dependencies.repositories import (
     ClienteRepositoryDep,
     MovimentacaoRepositoryDep,
     ProdutoRepositoryDep,
+    RbacRepositoryDep,
     UsuarioRepositoryDep,
     VendaRepositoryDep,
 )
@@ -13,6 +14,7 @@ from src.services.autenticacao import AutenticacaoService
 from src.services.cliente import ClienteService
 from src.services.estoque import EstoqueService
 from src.services.produto import ProdutoService
+from src.services.rbac import RbacService
 from src.services.usuario import UsuarioService
 from src.services.venda import VendaService
 
@@ -86,3 +88,11 @@ def get_venda_service(
 
 
 VendaServiceDep = Annotated[VendaService, Depends(get_venda_service)]
+
+
+def get_rbac_service(rbac_repo: RbacRepositoryDep):
+
+    return RbacService(rbac_repo)
+
+
+RbacServiceDep = Annotated[RbacService, Depends(get_rbac_service)]

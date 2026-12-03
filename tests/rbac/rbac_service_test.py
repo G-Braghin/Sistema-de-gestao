@@ -1,0 +1,76 @@
+import re
+from unittest import mock
+
+import pytest
+
+
+def test_sincronizar_permissoes_adicinar(rbac_service, mock_rbac_repo, permissoes):
+
+    mock_rbac_repo.listar_permissoes.return_value = []
+    adicionados = len(permissoes)
+
+    resultado = rbac_service.sincronizar_permissoes()
+
+    assert resultado['adicionadas'] == adicionados
+    assert resultado['atualizadas'] == 0
+    assert resultado['removidas'] == 0
+
+
+def test_sincronizar_permissoes_atualizar(rbac_service, mock_rbac_repo, permissoes):
+    mock_rbac_repo.listar_permissoes.return_value = permissoes
+    permissoes[0].descricao = 'Nova descricao'
+
+    resultado = rbac_service.sincronizar_permissoes()
+
+    assert resultado['adicionadas'] == 0
+    assert resultado['atualizadas'] == 1
+    assert resultado['removidas'] == 0
+
+
+def test_sincronizar_permissoes_deletar_obsoletos(
+    rbac_service, mock_rbac_repo, permissoes
+):
+    permissoes_banco = permissoes
+    permissoes[0].codigo = 'usuario:deletar'
+
+    mock_rbac_repo.listar_permissoes.return_value = permissoes_banco
+
+    resultado = rbac_service.sincronizar_permissoes()
+
+    assert resultado['adicionadas'] == 1
+    assert resultado['atualizadas'] == 0
+    assert resultado['removidas'] == 1
+
+
+def test_criar_papel(rbac_service, mock_rbac_repo, papel):
+
+    mock_rbac_repo.buscar_papel_nome.return_value = None
+    mock_rbac_repo.criar_papel.return_value = papel
+
+    resultado = rbac_service.criar_papel(
+        papel.nome, papel.descricao, codigos_permissoes=[]
+    )
+
+    assert resultado == papel
+
+
+def test_criar_papel_ja_existente(rbac_service, mock_rbac_repo, papel):
+
+    mock_rbac_repo.buscar_papel_nome.return_value = papel
+
+    with pytest.raises(ValueError, match='Ja existe um papel com este nome.'):
+        rbac_service.criar_papel(papel.nome, papel.descricao, [])
+
+
+def test_criar_papel_com_permissao_inexistente(
+    rbac_service, mock_rbac_repo, papel, permissoes
+):
+    codi_inavalido = ['venda:deletar']
+
+    mock_rbac_repo.buscar_papel_nome.return_value = None
+    mock_rbac_repo.buscar_permissoes_codigos.return_value = permissoes
+
+    with pytest.raises(
+        ValueError, match=re.escape(f'Permissoes inexistentes: {codi_inavalido}')
+    ):
+        rbac_service.criar_papel(papel.nome, papel.descricao, codi_inavalido)

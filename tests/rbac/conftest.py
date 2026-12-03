@@ -1,0 +1,57 @@
+import pytest
+from pytest_mock import MockerFixture
+
+from src.enums import PermissaoCodigo
+from src.models import Papel, Permissao
+from src.repositories.rbac import RbacRepository
+from src.services.rbac import RbacService
+
+
+@pytest.fixture
+def permissoes_db(session, permissoes):
+    session.add_all(permissoes)
+    session.flush()
+
+    return permissoes
+
+
+@pytest.fixture
+def papel_db(session):
+    papel = Papel(nome='Funcionario')
+    session.add(papel)
+    session.flush()
+
+    return papel
+
+
+@pytest.fixture
+def permissoes():
+    permissoes = [
+        Permissao(codigo=permissao.value, descricao=permissao.descricao)
+        for permissao in PermissaoCodigo
+    ]
+
+    return permissoes
+
+
+@pytest.fixture
+def papel():
+    papel = Papel(nome='Funcionario')
+    papel.id = 1
+
+    return papel
+
+
+@pytest.fixture
+def rbac_repository(session):
+    return RbacRepository(session)
+
+
+@pytest.fixture
+def mock_rbac_repo(mocker: MockerFixture):
+    return mocker.MagicMock(spec=RbacRepository)
+
+
+@pytest.fixture
+def rbac_service(mock_rbac_repo):
+    return RbacService(mock_rbac_repo)

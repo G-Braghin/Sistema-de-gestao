@@ -7,6 +7,7 @@ from src.api.dependencies.services import (
     get_autenticacao_service,
     get_cliente_service,
     get_estoque_service,
+    get_rbac_service,
     get_usuario_service,
     get_venda_service,
 )
@@ -16,6 +17,7 @@ from src.enums import PapelEnum
 from src.services.autenticacao import AutenticacaoService
 from src.services.cliente import ClienteService
 from src.services.estoque import EstoqueService
+from src.services.rbac import RbacService
 from src.services.usuario import UsuarioService
 from src.services.venda import VendaService
 from src.settings import Settings
@@ -183,6 +185,17 @@ def mock_estoque_service_api(mocker: MockerFixture):
     mock_service = mocker.MagicMock(spec=EstoqueService)
 
     app.dependency_overrides[get_estoque_service] = lambda: mock_service
+
+    yield mock_service
+
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def mock_rbac_service_api(mocker: MockerFixture):
+    mock_service = mocker.MagicMock(spec=RbacService)
+
+    app.dependency_overrides[get_rbac_service] = lambda: mock_service
 
     yield mock_service
 

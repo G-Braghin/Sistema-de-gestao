@@ -6,6 +6,7 @@ from src.api.dependencies.database import SessionDep
 from src.repositories.cliente import ClienteRepository
 from src.repositories.movimentacao import MovimentacaoRepository
 from src.repositories.produto import ProdutoRepository
+from src.repositories.rbac import RbacRepository
 from src.repositories.usuario import UsuarioRepository
 from src.repositories.venda import VendaRepository
 
@@ -50,3 +51,11 @@ def get_venda_repository(session: SessionDep):
 
 
 VendaRepositoryDep = Annotated[VendaRepository, Depends(get_venda_repository)]
+
+
+def get_rbac_repository(session: SessionDep):
+
+    return RbacRepository(session)
+
+
+RbacRepositoryDep = Annotated[RbacRepository, Depends(get_rbac_repository)]
