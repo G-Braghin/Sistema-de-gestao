@@ -40,6 +40,20 @@ class RbacService:
             'removidas': len(permissoes_del),
         }
 
+    def garantir_papel_admin(self) -> Papel:
+        admin = self.repository.buscar_papel_nome('Administrador')
+        if not admin:
+            admin = Papel(
+                nome='Administrador',
+                descricao='Tem permissao total ao rescursos do sistema.',
+                protegido=True,
+            )
+            self.repository.criar_papel(admin)
+
+        admin.permissoes = self.repository.listar_permissoes()
+
+        return admin
+
     def criar_papel(
         self, nome: str, descricao: str, codigos_permissoes: list[str]
     ) -> Papel:

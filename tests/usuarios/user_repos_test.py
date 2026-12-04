@@ -63,15 +63,12 @@ def test_listar_usuarios_desativados(user_repository, session):
     assert not resultado[0].ativo
 
 
-def test_usuario_nao_existe(user_repository):
-    resultado = user_repository.existe_usuario()
+def test_nao_existe_usuario_papel(user_repository):
+    resultado = user_repository.existe_usuario_papel('Funcionario')
     assert not resultado
 
 
-def test_usuario_existe(user_repository, session):
-    user = UserFactory.create()
-    session.add(user)
-    session.flush()
+def test_existe_usuario_papel(user_repository, usuario_db):
 
-    resultado = user_repository.existe_usuario()
+    resultado = user_repository.existe_usuario_papel('Funcionario')
     assert resultado

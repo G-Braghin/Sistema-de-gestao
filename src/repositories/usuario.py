@@ -35,8 +35,16 @@ class UsuarioRepository:
 
         return list(usuarios)
 
-    def existe_usuario(self):
-        """Metodo para verificar se existe usuarios no banco."""
-        query = exists(select(1).select_from(Usuario)).select()
-        existe = self.session.scalar(query)
+    def existe_usuario_papel(self, nome_papel) -> bool:
+        """Metodo para verificar se existe usuarios com determinado papel no banco."""
+        query = select(
+            exists(
+                select(1)
+                .select_from(Usuario)
+                .join(Usuario.papeis)
+                .where(Papel.nome == nome_papel)
+            )
+        )
+        existe = bool(self.session.scalar(query))
+
         return existe

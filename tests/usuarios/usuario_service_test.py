@@ -1,6 +1,6 @@
 import pytest
 
-from src.models import Usuario
+from src.models import Papel, Usuario
 from tests.usuarios.conftest import UserFactory
 
 
@@ -187,3 +187,31 @@ def test_listar_usuarios_service(user_service, user_repository_mock, usuario):
     resultado = user_service.listar_usuarios()
 
     assert usuario in resultado
+
+
+def test_garantir_admin_se_admin_nao_existe(
+    user_service, user_repository_mock, usuario
+):
+    user_repository_mock.existe_usuario_papel.return_value = False
+    papel_admin = Papel(nome='Administrador', protegido=True)
+    usuario.papeis = [papel_admin]
+    usuario.protegido = True
+    usuario.nome = 'admin'
+
+    user_repository_mock.criar.return_value = usuario
+
+    resultado = user_service.garantir_admin(papel_admin)
+
+    assert resultado.nome == 'admin'
+    assert resultado.protegido
+
+
+def test_garantir_admin_retorna_none_se_admin_existe(
+    user_service, user_repository_mock
+):
+    user_repository_mock.existe_usuario_papel.return_value = True
+    papel_admin = Papel(nome='Administrador', protegido=True)
+
+    resultado = user_service.garantir_admin(papel_admin)
+
+    assert resultado is None

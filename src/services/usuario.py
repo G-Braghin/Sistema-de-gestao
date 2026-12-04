@@ -1,6 +1,7 @@
-from src.models import Usuario
+from src.models import Papel, Usuario
 from src.repositories.usuario import UsuarioRepository
 from src.services.autenticacao import AutenticacaoService
+from src.settings import Settings
 
 
 class UsuarioService:
@@ -90,3 +91,16 @@ class UsuarioService:
         usuarios = self.usuario_repository.listar(status_ativo)
 
         return usuarios
+
+    def garantir_admin(self, papel_admin: Papel) -> None | Usuario:
+        if self.usuario_repository.existe_usuario_papel(papel_admin.nome):
+            return None
+
+        senha_do_ambiente = Settings().SENHA_PADRAO_FABRICA
+        senha_hash = self.autenticacao_service.gerar_senha_hash(senha_do_ambiente)
+        admin_padrao = Usuario(
+            nome='admin', senha=senha_hash, papeis=[papel_admin], protegido=True
+        )
+        admin = self.usuario_repository.criar(admin_padrao)
+
+        return admin
