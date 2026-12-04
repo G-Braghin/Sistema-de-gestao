@@ -13,7 +13,7 @@ from src.api.dependencies.services import (
 )
 from src.api.security import criar_token
 from src.database.database import get_db
-from src.enums import PapelEnum
+from src.models import Papel
 from src.services.autenticacao import AutenticacaoService
 from src.services.cliente import ClienteService
 from src.services.estoque import EstoqueService
@@ -47,7 +47,8 @@ def admin(session):
     senha_limpa = 'senha'
 
     usuario = UserFactory(
-        senha=AutenticacaoService.gerar_senha_hash(senha_limpa), papel=PapelEnum.ADMIN
+        senha=AutenticacaoService.gerar_senha_hash(senha_limpa),
+        papeis=[Papel(nome='Admin')],
     )
 
     session.add(usuario)
@@ -65,7 +66,7 @@ def funcionario(session):
 
     usuario = UserFactory(
         senha=AutenticacaoService.gerar_senha_hash(senha_limpa),
-        papel=PapelEnum.FUNCIONARIO,
+        papeis=[Papel(nome='Funcionario')],
     )
 
     session.add(usuario)
@@ -83,7 +84,7 @@ def funcionario_inativo(session):
 
     usuario = UserFactory(
         senha=AutenticacaoService.gerar_senha_hash(senha_limpa),
-        papel=PapelEnum.FUNCIONARIO,
+        papeis=[Papel(nome='Funcionario')],
         ativo=False,
     )
 

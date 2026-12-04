@@ -1,7 +1,5 @@
 from http import HTTPStatus
 
-from src.enums import PapelEnum
-
 
 def test_cadastrar_usuario_api(client_api, token_admin):
     cadastro = {'nome': 'Bob', 'senha': 'senha'}
@@ -17,7 +15,7 @@ def test_cadastrar_usuario_api(client_api, token_admin):
 
     assert dados['id'] is not None
     assert dados['nome'] == 'Bob'
-    assert dados['papel'] == PapelEnum.FUNCIONARIO.value
+    assert dados['papeis'] == []
     assert dados['ativo'] is True
 
 
@@ -51,7 +49,10 @@ def test_listar_usuarios_retorna_lista_api(client_api, funcionario, token_admin)
         'id': funcionario.id,
         'nome': funcionario.nome,
         'ativo': funcionario.ativo,
-        'papel': funcionario.papel,
+        'papeis': [
+            {'nome': papel.nome, 'descricao': papel.descricao}
+            for papel in funcionario.papeis
+        ],
     }
 
 

@@ -28,7 +28,7 @@ def cadastrar_usuario(
         dados_dict = dados_cadastro.model_dump()
         usuario_db = Usuario(**dados_dict)
 
-        novo_usuario = service.cadastrar_usuario(usuario_logado, usuario_db)
+        novo_usuario = service.cadastrar_usuario(usuario_db)
 
         return novo_usuario
     except PermissionError as erro:
@@ -44,7 +44,7 @@ def listar_usuario(
     service: UsuarioServiceDep,
 ):
     try:
-        usuarios = service.listar_usuarios(usuario_logado, filtro_usuario.ativo)
+        usuarios = service.listar_usuarios(filtro_usuario.ativo)
 
         return {'usuarios': usuarios}
     except PermissionError as erro:

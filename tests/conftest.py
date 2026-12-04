@@ -7,8 +7,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 from testcontainers.community.postgres import PostgresContainer
 
-from src.enums import PapelEnum
-from src.models import Base
+from src.models import Base, Papel
 from src.repositories.cliente import ClienteRepository
 from src.repositories.produto import ProdutoRepository
 from src.services.estoque import EstoqueService
@@ -53,14 +52,14 @@ def session(engine):
 # Definindo fixture de usuario logado
 @pytest.fixture
 def user_funcionario():
-    user = UserFactory(papel=PapelEnum.FUNCIONARIO)
+    user = UserFactory(papeis=[Papel(nome='Funcionario')])
     user.id = 99
     return user
 
 
 @pytest.fixture
 def user_gerente():
-    user = UserFactory(papel=PapelEnum.GERENTE)
+    user = UserFactory(papeis=[Papel(nome='Gerente')])
     user.id = 99
     return user
 
@@ -82,7 +81,7 @@ def cliente():
 # Definindo Fixture para testes que dependende de algo no banco
 @pytest.fixture
 def usuario_db(session):
-    user_db = UserFactory(papel=PapelEnum.FUNCIONARIO)
+    user_db = UserFactory(papeis=[Papel(nome='Funcionario')])
     session.add(user_db)
     session.flush()
 

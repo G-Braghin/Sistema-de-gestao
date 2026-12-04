@@ -1,9 +1,7 @@
 import factory
-import factory.fuzzy
 import pytest
 from pytest_mock import MockerFixture
 
-from src.enums import PapelEnum
 from src.models import Usuario
 from src.repositories.usuario import UsuarioRepository
 from src.services.autenticacao import AutenticacaoService
@@ -16,7 +14,7 @@ class UserFactory(factory.Factory):
 
     nome = factory.Faker('name')
     senha = factory.Faker('password')
-    papel = factory.fuzzy.FuzzyChoice(PapelEnum)
+    papeis = []
     ativo = True
 
 

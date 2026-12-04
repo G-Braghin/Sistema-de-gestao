@@ -1,7 +1,6 @@
 from pydantic import BaseModel, Field
 
 from src.api.schemas.types import NomeFormatar, SenhaValida
-from src.enums import PapelEnum
 
 
 class Token(BaseModel):
@@ -12,7 +11,7 @@ class Token(BaseModel):
 # Entrada
 class UsuarioCadastro(BaseModel):
     nome: NomeFormatar = Field(examples=['Bob'])
-    papel: PapelEnum = Field(default=PapelEnum.FUNCIONARIO)
+    papeis: list[str] | None = Field(default=[])
     senha: SenhaValida
 
 
@@ -30,10 +29,15 @@ class ResetarSenha(BaseModel):
 
 
 # Saida
+class PapelPublico(BaseModel):
+    nome: str
+    descricao: str | None
+
+
 class UsuarioPublico(BaseModel):
     id: int
     nome: str
-    papel: PapelEnum
+    papeis: list[PapelPublico]
     ativo: bool
 
 

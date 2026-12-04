@@ -1,8 +1,6 @@
-from src.enums import PapelEnum
 from src.models import Usuario
 from src.repositories.usuario import UsuarioRepository
 from src.services.autenticacao import AutenticacaoService
-from src.settings import Settings
 
 
 class UsuarioService:
@@ -14,24 +12,10 @@ class UsuarioService:
         self.usuario_repository = usuario_repository
         self.autenticacao_service = autenticacao_service
 
-    @staticmethod
-    def pode_gerenciar(usuario_logado: Usuario, usuario_alvo: Usuario) -> bool:
-        if usuario_logado.papel == PapelEnum.ADMIN:
-            return True
-
-        if usuario_logado.papel == PapelEnum.GERENTE:
-            return usuario_alvo.papel == PapelEnum.FUNCIONARIO
-        return False
-
     def cadastrar_usuario(
         self,
-        usuario_logado: Usuario,
         dados_cadastro: Usuario,
     ) -> Usuario:
-        papeis_permitidos = self.obter_papeis_cadastro(usuario_logado)
-
-        if dados_cadastro.papel not in papeis_permitidos:
-            raise PermissionError('Você não pode cadastrar esse cargo.')
 
         novo_user = dados_cadastro
         novo_user.senha = self.autenticacao_service.gerar_senha_hash(
@@ -41,42 +25,18 @@ class UsuarioService:
 
         return novo_user
 
-    def promover_a_gerente(self, usuario_logado: Usuario, id_usuario: int) -> Usuario:
-        if usuario_logado.papel != PapelEnum.ADMIN:
-            raise PermissionError(
-                'Apenas administradores podem promover funcionários a gerentes.'
-            )
-
-        usuario = self.usuario_repository.buscar_por_id(id_usuario)
-        if not usuario:
-            raise LookupError(f'Usuário com id {id_usuario} não encontrado.')
-
-        if usuario.papel != PapelEnum.FUNCIONARIO:
-            raise ValueError('Apenas funcionários podem ser promovidos a gerentes.')
-
-        usuario = self.usuario_repository.atualizar(
-            usuario.id, {'papel': PapelEnum.GERENTE}
-        )
-
-        return usuario
-
-    def resetar_senha(
-        self, usuario_logado: Usuario, id_usuario_alvo: int, nova_senha: str
-    ) -> Usuario:
+    def resetar_senha(self, id_usuario_alvo: int, nova_senha: str) -> Usuario:
 
         usuario_alvo = self.usuario_repository.buscar_por_id(id_usuario_alvo)
         if not usuario_alvo:
             raise LookupError(f'Usuário com id {id_usuario_alvo} não encontrado.')
 
-        if not self.pode_gerenciar(usuario_logado, usuario_alvo):
-            raise PermissionError(
-                'Você não tem permissão para resetar a senha deste usuário.'
-            )
+        if usuario_alvo.protegido:
+            raise PermissionError('Usuario protegido pelo sistema.')
 
         nova_senha_hash = self.autenticacao_service.gerar_senha_hash(nova_senha)
-        usuario = self.usuario_repository.atualizar(
-            usuario_alvo.id, {'senha': nova_senha_hash}
-        )
+        usuario_alvo.senha = nova_senha_hash
+        usuario = self.usuario_repository.atualizar(usuario_alvo)
 
         return usuario
 
@@ -99,8 +59,9 @@ class UsuarioService:
             raise ValueError('Senha atual incorreta.')
 
         nova_senha_hash = self.autenticacao_service.gerar_senha_hash(nova_senha)
+        usuario.senha = nova_senha_hash
 
-        self.usuario_repository.atualizar(usuario.id, {'senha': nova_senha_hash})
+        self.usuario_repository.atualizar(usuario)
 
     def atualizar_status(
         self, usuario_logado: Usuario, id_usuario_alvo: int, status_ativo: bool
@@ -110,67 +71,22 @@ class UsuarioService:
         if not usuario_alvo:
             raise LookupError(f'Usuário com id {id_usuario_alvo} não encontrado.')
 
-        if usuario_alvo.papel == PapelEnum.ADMIN:
-            raise PermissionError(
-                'Contas de administradores não podem ser ativadas ou '
-                'desativas pelo sistema.'
-            )
+        if usuario_alvo.protegido:
+            raise PermissionError('Usuario protegido pelo sistema.')
 
         if not status_ativo and usuario_logado.id == usuario_alvo.id:
             raise ValueError('Voce não pode desativar a própria conta.')
-
-        if not self.pode_gerenciar(usuario_logado, usuario_alvo):
-            raise PermissionError(
-                'Voce não tem permissão para alterar status deste usuário.'
-            )
 
         if status_ativo == usuario_alvo.ativo:
             raise ValueError(
                 f'Usuario ja esta {"ativo." if status_ativo else "desativado."}'
             )
-        usuario = self.usuario_repository.atualizar(
-            usuario_alvo.id, {'ativo': status_ativo}
-        )
+        usuario_alvo.ativo = status_ativo
+        usuario = self.usuario_repository.atualizar(usuario_alvo)
 
         return usuario
 
-    @staticmethod
-    def obter_papeis_cadastro(usuario_logado: Usuario) -> list[PapelEnum]:
-        if usuario_logado.papel == PapelEnum.ADMIN:
-            return [PapelEnum.FUNCIONARIO, PapelEnum.GERENTE]
-        elif usuario_logado.papel == PapelEnum.GERENTE:
-            return [PapelEnum.FUNCIONARIO]
-        else:
-            raise PermissionError(
-                'funcionários não tem permissão para cadastrar usuários'
-            )
-
-    def criar_admin_padrao(self) -> Usuario | None:
-        if self.usuario_repository.existe_usuario():
-            return None
-
-        senha_do_ambiente = Settings().SENHA_PADRAO_FABRICA
-        senha_hash = self.autenticacao_service.gerar_senha_hash(senha_do_ambiente)
-        admin_padrao = Usuario(nome='admin', senha=senha_hash, papel=PapelEnum.ADMIN)
-        admin = self.usuario_repository.criar(admin_padrao)
-
-        return admin
-
-    def listar_usuarios(
-        self, usuario_logado: Usuario, status_ativo: bool = True
-    ) -> list:
-        if usuario_logado.papel == PapelEnum.FUNCIONARIO:
-            raise PermissionError(
-                'Funcionarios não tem permissão para listar funcionarios'
-            )
-
+    def listar_usuarios(self, status_ativo: bool = True) -> list:
         usuarios = self.usuario_repository.listar(status_ativo)
-
-        if usuario_logado.papel == PapelEnum.GERENTE:
-            return [
-                usuario
-                for usuario in usuarios
-                if usuario.papel == PapelEnum.FUNCIONARIO
-            ]
 
         return usuarios
