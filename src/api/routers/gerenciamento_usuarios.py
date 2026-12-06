@@ -3,7 +3,7 @@ from http import HTTPStatus
 from fastapi import APIRouter, HTTPException
 from pydantic import PositiveInt
 
-from src.api.dependencies.autenticacao import UsuarioLogado
+from src.api.dependencies.seguranca import UsuarioLogado
 from src.api.dependencies.services import UsuarioServiceDep
 from src.api.schemas.common import AtualizarStatus, Mensagem
 from src.api.schemas.usuario import ResetarSenha

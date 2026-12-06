@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import PositiveInt
 
-from src.api.dependencies.autenticacao import UsuarioLogado
+from src.api.dependencies.seguranca import UsuarioLogado
 from src.api.dependencies.services import VendaServiceDep
 from src.api.schemas.venda import (
     VendaItem,

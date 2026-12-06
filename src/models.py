@@ -55,7 +55,7 @@ class Usuario(Base):
 
     papeis: Mapped[list[Papel]] = relationship(
         secondary=papel_usuario,
-        lazy='selectin',
+        lazy='select',
         back_populates='usuarios',
         default_factory=list,
         passive_deletes=True,

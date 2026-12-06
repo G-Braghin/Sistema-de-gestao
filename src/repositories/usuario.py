@@ -1,5 +1,5 @@
 from sqlalchemy import exists, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from src.models import Papel, Usuario
 
@@ -7,6 +7,16 @@ from src.models import Papel, Usuario
 class UsuarioRepository:
     def __init__(self, session: Session):
         self.session = session
+
+    def buscar_por_id_detalhes(self, id_usuario: int) -> Usuario | None:
+        """Metodo para buscar informacoes de papeis e permissoes de usuario no banco."""
+        query = (
+            select(Usuario)
+            .where(Usuario.id == id_usuario)
+            .options(selectinload(Usuario.papeis).selectinload(Papel.permissoes))
+        )
+        usuario = self.session.scalar(query)
+        return usuario
 
     def buscar_por_id(self, id_usuario: int) -> Usuario:
         """Metodo para buscar informacoes basicas de usuario no banco."""

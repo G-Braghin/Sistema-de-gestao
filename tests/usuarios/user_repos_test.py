@@ -1,5 +1,31 @@
-from src.models import Papel, Usuario
+from src.enums import PermissaoCodigo
+from src.models import Papel, Permissao, Usuario
 from tests.usuarios.conftest import UserFactory
+
+
+def test_buscar_por_id_detalhes(user_repository):
+    permissao = Permissao(
+        codigo=PermissaoCodigo.CLIENTE_LISTAR.value,
+        descricao=PermissaoCodigo.CLIENTE_LISTAR.descricao,
+    )
+    papel = Papel(nome='Gerente', permissoes=[permissao])
+    usuario = UserFactory.create(
+        nome='test',
+        senha='senha',
+        papeis=[papel],
+    )
+
+    usuario = user_repository.criar(usuario)
+    usuario_id = usuario.id
+
+    usuario_buscado = user_repository.buscar_por_id_detalhes(usuario_id)
+
+    assert usuario_buscado is not None
+    assert len(usuario_buscado.papeis) == 1
+    assert usuario_buscado.papeis[0].nome == 'Gerente'
+    assert [p.codigo for p in usuario_buscado.papeis[0].permissoes] == [
+        PermissaoCodigo.CLIENTE_LISTAR.value
+    ]
 
 
 def test_criar_e_buscar_usuario(user_repository):
