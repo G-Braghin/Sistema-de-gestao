@@ -1,10 +1,10 @@
 from http import HTTPStatus
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import PositiveInt
 
-from src.api.dependencies.seguranca import UsuarioLogado
+from src.api.dependencies.seguranca import solicitar_permissao
 from src.api.dependencies.services import ClienteServiceDep
 from src.api.schemas.cliente import (
     ClienteAtualizar,
@@ -15,17 +15,19 @@ from src.api.schemas.cliente import (
     FiltroClienteListar,
 )
 from src.api.schemas.common import AtualizarStatus, Mensagem
+from src.enums import PermissaoCodigo
 from src.models import Cliente
 
 router = APIRouter(prefix='/clientes', tags=['clientes'])
 
 
 @router.post(
-    '/cadastro', response_model=ClienteDetalhes, status_code=HTTPStatus.CREATED
+    '/cadastro',
+    response_model=ClienteDetalhes,
+    status_code=HTTPStatus.CREATED,
+    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.CLIENTE_CRIAR.value))],
 )
-def cadastrar_cliente(
-    usuario_logado: UsuarioLogado, dados: ClienteCadastro, service: ClienteServiceDep
-) -> Cliente:
+def cadastrar_cliente(dados: ClienteCadastro, service: ClienteServiceDep) -> Cliente:
     try:
         cliente = service.cadastrar_cliente(
             dados.nome, dados.cpf, dados.telefone, dados.endereco
@@ -37,9 +39,12 @@ def cadastrar_cliente(
         ) from erro
 
 
-@router.post('/buscar', response_model=ClienteDetalhes)
+@router.post(
+    '/buscar',
+    response_model=ClienteDetalhes,
+    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.CLIENTE_VISUALIZAR))],
+)
 def buscar_info_cliente_por_cpf(
-    usuario_logado: UsuarioLogado,
     cpf_cliente: ClienteBuscarCpf,
     service: ClienteServiceDep,
 ) -> Cliente:
@@ -56,9 +61,12 @@ def buscar_info_cliente_por_cpf(
         ) from erro
 
 
-@router.patch('/{id_cliente}/atualizar-info', response_model=ClienteDetalhes)
+@router.patch(
+    '/{id_cliente}/atualizar-info',
+    response_model=ClienteDetalhes,
+    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.CLIENTE_EDITAR))],
+)
 def atualizar_cliente(
-    usuario_logado: UsuarioLogado,
     id_cliente: PositiveInt,
     dados: ClienteAtualizar,
     service: ClienteServiceDep,
@@ -81,17 +89,19 @@ def atualizar_cliente(
         ) from erro
 
 
-@router.patch('/{id_cliente}/status', response_model=Mensagem)
+@router.patch(
+    '/{id_cliente}/status',
+    response_model=Mensagem,
+    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.CLIENTE_ALTERAR_STATUS))],
+)
 def mudar_status_cliente(
-    usuario_logado: UsuarioLogado,
     id_cliente: PositiveInt,
     status: AtualizarStatus,
     service: ClienteServiceDep,
 ) -> dict[str, str]:
     try:
-        cliente = service.atualizar_status(usuario_logado, id_cliente, status.ativo)
+        cliente = service.atualizar_status(id_cliente, status.ativo)
         status = 'ativado' if cliente.ativo else 'desativado'
-
         return {'mensagem': f'Cliente {cliente.nome} {status} com sucesso.'}
     except ValueError as erro:
         raise HTTPException(
@@ -101,23 +111,16 @@ def mudar_status_cliente(
         raise HTTPException(
             status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
         ) from erro
-    except PermissionError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.FORBIDDEN, detail=str(erro)
-        ) from erro
 
 
-@router.get('/listar', response_model=ClienteListar)
+@router.get(
+    '/listar',
+    response_model=ClienteListar,
+    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.CLIENTE_LISTAR))],
+)
 def listar_clientes(
-    usuario_logado: UsuarioLogado,
     filtro: Annotated[FiltroClienteListar, Query()],
     service: ClienteServiceDep,
 ) -> dict[str, list[Cliente]]:
-    try:
-        clientes = service.listar(usuario_logado, filtro.ativo)
-
-        return {'clientes': clientes}
-    except PermissionError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.FORBIDDEN, detail=str(erro)
-        ) from erro
+    clientes = service.listar(filtro.ativo)
+    return {'clientes': clientes}

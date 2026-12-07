@@ -1,7 +1,6 @@
 import re
 
-from src.enums import PapelEnum
-from src.models import Cliente, Usuario
+from src.models import Cliente
 from src.repositories.cliente import ClienteRepository
 
 CLIENTE_NAO_ATIVO = 'Cliente esta desativado.'
@@ -74,22 +73,10 @@ class ClienteService:
 
         return self.cliente_repository.atualizar(cliente)
 
-    def listar(
-        self, usuario_logado: Usuario, status_ativo: bool = True
-    ) -> list[Cliente]:
-        if not status_ativo and usuario_logado.papel == PapelEnum.FUNCIONARIO:
-            raise PermissionError(
-                'Funcionarios nao tem permissao para ver cliente desativados.'
-            )
+    def listar(self, status_ativo: bool = True) -> list[Cliente]:
         return self.cliente_repository.listar(status_ativo)
 
-    def atualizar_status(
-        self, usuario_logado: Usuario, id_cliente: int, status_ativo: bool
-    ) -> Cliente:
-        if usuario_logado.papel == PapelEnum.FUNCIONARIO:
-            raise PermissionError(
-                'Funcionarios nao tem permissao para atualizar status de clientes.'
-            )
+    def atualizar_status(self, id_cliente: int, status_ativo: bool) -> Cliente:
 
         cliente = self.cliente_repository.buscar_por_id(id_cliente)
 

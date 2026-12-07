@@ -102,7 +102,7 @@ def test_listar_clientes_ativos(
 
     client_repository_mock.listar.return_value = clientes
 
-    resultado = client_service.listar(user_funcionario, True)
+    resultado = client_service.listar(True)
 
     assert resultado == clientes
     assert len(resultado) == numero_esperado
@@ -117,25 +117,11 @@ def test_listar_clientes_inativos_gerente(
 
     client_repository_mock.listar.return_value = clientes
 
-    resultado = client_service.listar(user_gerente, False)
+    resultado = client_service.listar(False)
 
     assert resultado == clientes
     assert len(resultado) == numero_esperado
     client_repository_mock.listar.assert_called_once_with(False)
-
-
-def test_listar_clientes_desativados_funcionario(
-    client_service, client_repository_mock, user_funcionario
-):
-    client_repository_mock.listar.return_value = []
-
-    with pytest.raises(
-        PermissionError,
-        match='Funcionarios nao tem permissao para ver cliente desativados.',
-    ):
-        client_service.listar(user_funcionario, False)
-
-    client_repository_mock.listar.assert_not_called()
 
 
 def test_desativar_cliente_ativo(
@@ -144,7 +130,7 @@ def test_desativar_cliente_ativo(
     client_repository_mock.buscar_por_id.return_value = cliente
     client_repository_mock.atualizar.return_value = cliente
 
-    resultado = client_service.atualizar_status(user_gerente, cliente.id, False)
+    resultado = client_service.atualizar_status(cliente.id, False)
 
     assert resultado.id == cliente.id
     assert not resultado.ativo
@@ -159,7 +145,7 @@ def test_ativar_cliente_desativado(
     client_repository_mock.buscar_por_id.return_value = cliente_inativo
     client_repository_mock.atualizar.return_value = cliente_inativo
 
-    resultado = client_service.atualizar_status(user_gerente, cliente_inativo.id, True)
+    resultado = client_service.atualizar_status(cliente_inativo.id, True)
 
     assert resultado.id == cliente_inativo.id
     assert resultado.ativo
@@ -176,7 +162,7 @@ def test_ativar_cliente_ativo(
     client_repository_mock.atualizar.return_value = cliente
 
     with pytest.raises(ValueError, match='Cliente ja esta ativo'):
-        client_service.atualizar_status(user_gerente, cliente.id, True)
+        client_service.atualizar_status(cliente.id, True)
 
     client_repository_mock.atualizar.assert_not_called()
 
@@ -189,7 +175,7 @@ def test_desativar_cliente_inativo(
     client_repository_mock.atualizar.return_value = cliente_inativo
 
     with pytest.raises(ValueError, match='Cliente ja esta desativado.'):
-        client_service.atualizar_status(user_gerente, cliente_inativo.id, False)
+        client_service.atualizar_status(cliente_inativo.id, False)
 
     client_repository_mock.atualizar.assert_not_called()
 
@@ -200,24 +186,9 @@ def test_atualizar_status_cliente_inexistente(
     client_repository_mock.buscar_por_id.return_value = None
 
     with pytest.raises(LookupError, match='Cliente nao encontrado'):
-        client_service.atualizar_status(user_gerente, 999999, True)
+        client_service.atualizar_status(999999, True)
 
     client_repository_mock.buscar_por_id.assert_called_once_with(999999)
-    client_repository_mock.atualizar.assert_not_called()
-
-
-def test_atualizar_status_cliente_funcionario(
-    client_service, client_repository_mock, user_funcionario
-):
-    client_repository_mock.buscar_por_id.return_value = None
-
-    with pytest.raises(
-        PermissionError,
-        match='Funcionarios nao tem permissao para atualizar status de clientes.',
-    ):
-        client_service.atualizar_status(user_funcionario, 1, True)
-
-    client_repository_mock.buscar_por_id.assert_not_called()
     client_repository_mock.atualizar.assert_not_called()
 
 

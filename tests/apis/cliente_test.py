@@ -3,7 +3,7 @@ from http import HTTPStatus
 import pytest
 
 
-def test_cadastrar_cliente_api(client_api, token_funcionario):
+def test_cadastrar_cliente_api(client_api, token_admin):
     response = client_api.post(
         '/clientes/cadastro',
         json={
@@ -12,7 +12,7 @@ def test_cadastrar_cliente_api(client_api, token_funcionario):
             'telefone': '67999551122',
             'endereco': 'Rua A',
         },
-        headers={'Authorization': f'Bearer {token_funcionario}'},
+        headers={'Authorization': f'Bearer {token_admin}'},
     )
 
     assert response.status_code == HTTPStatus.CREATED
@@ -23,12 +23,12 @@ def test_cadastrar_cliente_api(client_api, token_funcionario):
     assert response.json()['ativo'] is True
 
 
-def test_buscar_cliente_cpf_api(client_api, token_funcionario, cliente_db):
+def test_buscar_cliente_cpf_api(client_api, token_admin, cliente_db):
 
     response = client_api.post(
         '/clientes/buscar',
         json={'cpf': cliente_db.cpf},
-        headers={'Authorization': f'Bearer {token_funcionario}'},
+        headers={'Authorization': f'Bearer {token_admin}'},
     )
 
     assert response.status_code == HTTPStatus.OK
@@ -37,12 +37,12 @@ def test_buscar_cliente_cpf_api(client_api, token_funcionario, cliente_db):
     assert response.json()['endereco'] == cliente_db.endereco
 
 
-def test_atualizar_cliente_api(client_api, token_funcionario, cliente_db):
+def test_atualizar_cliente_api(client_api, token_admin, cliente_db):
     cpf_mascarado = f'{cliente_db.cpf[:3]}.***.***-{cliente_db.cpf[9:]}'
     response = client_api.patch(
         f'/clientes/{cliente_db.id}/atualizar-info',
         json={'nome': 'Bob', 'telefone': '67999668855', 'endereco': 'Rua B'},
-        headers={'Authorization': f'Bearer {token_funcionario}'},
+        headers={'Authorization': f'Bearer {token_admin}'},
     )
 
     assert response.status_code == HTTPStatus.OK
@@ -56,12 +56,12 @@ def test_atualizar_cliente_api(client_api, token_funcionario, cliente_db):
     }
 
 
-def test_atualizar_so_um_campo_cliente_api(client_api, token_funcionario, cliente_db):
+def test_atualizar_so_um_campo_cliente_api(client_api, token_admin, cliente_db):
     cpf_mascarado = f'{cliente_db.cpf[:3]}.***.***-{cliente_db.cpf[9:]}'
     response = client_api.patch(
         f'/clientes/{cliente_db.id}/atualizar-info',
         json={'telefone': '67999668855'},
-        headers={'Authorization': f'Bearer {token_funcionario}'},
+        headers={'Authorization': f'Bearer {token_admin}'},
     )
 
     assert response.status_code == HTTPStatus.OK
@@ -121,7 +121,7 @@ def test_listar_clientes_api(client_api, token_admin, cliente_db):
 
 def test_cadastrar_cliente_retorna_422_se_service_retornar_value_error(
     client_api,
-    token_funcionario,
+    token_admin,
     mock_cliente_service_api,
 ):
     mock_cliente_service_api.cadastrar_cliente.side_effect = ValueError(
@@ -136,7 +136,7 @@ def test_cadastrar_cliente_retorna_422_se_service_retornar_value_error(
             'telefone': '67999551122',
             'endereco': 'Rua A',
         },
-        headers={'Authorization': f'Bearer {token_funcionario}'},
+        headers={'Authorization': f'Bearer {token_admin}'},
     )
 
     assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
@@ -144,7 +144,7 @@ def test_cadastrar_cliente_retorna_422_se_service_retornar_value_error(
 
 
 def test_buscar_cliente_retorna_422_se_service_retornar_value_error(
-    client_api, token_funcionario, mock_cliente_service_api
+    client_api, token_admin, mock_cliente_service_api
 ):
 
     mock_cliente_service_api.buscar_cliente_cpf.side_effect = ValueError(
@@ -154,7 +154,7 @@ def test_buscar_cliente_retorna_422_se_service_retornar_value_error(
     response = client_api.post(
         '/clientes/buscar',
         json={'cpf': '860.795.260-93'},
-        headers={'Authorization': f'Bearer {token_funcionario}'},
+        headers={'Authorization': f'Bearer {token_admin}'},
     )
 
     assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
@@ -162,7 +162,7 @@ def test_buscar_cliente_retorna_422_se_service_retornar_value_error(
 
 
 def test_buscar_cliente_retorna_404_se_service_retornar_lookup_error(
-    client_api, token_funcionario, mock_cliente_service_api
+    client_api, token_admin, mock_cliente_service_api
 ):
     mock_cliente_service_api.buscar_cliente_cpf.side_effect = LookupError(
         'Cliente nao encontrado'
@@ -171,7 +171,7 @@ def test_buscar_cliente_retorna_404_se_service_retornar_lookup_error(
     response = client_api.post(
         '/clientes/buscar',
         json={'cpf': '860.795.260-93'},
-        headers={'Authorization': f'Bearer {token_funcionario}'},
+        headers={'Authorization': f'Bearer {token_admin}'},
     )
 
     assert response.status_code == HTTPStatus.NOT_FOUND
@@ -179,14 +179,14 @@ def test_buscar_cliente_retorna_404_se_service_retornar_lookup_error(
 
 
 def test_atualizar_cliente_retorna_422_se_service_retornar_value_error(
-    client_api, token_funcionario, mock_cliente_service_api
+    client_api, token_admin, mock_cliente_service_api
 ):
     mock_cliente_service_api.atualizar.side_effect = ValueError('Cliente inativo.')
 
     response = client_api.patch(
         '/clientes/10/atualizar-info',
         json={'nome': 'novo-nome'},
-        headers={'Authorization': f'Bearer {token_funcionario}'},
+        headers={'Authorization': f'Bearer {token_admin}'},
     )
 
     assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
@@ -194,7 +194,7 @@ def test_atualizar_cliente_retorna_422_se_service_retornar_value_error(
 
 
 def test_atualizar_cliente_retorna_404_se_service_retornar_lookup_error(
-    client_api, token_funcionario, mock_cliente_service_api
+    client_api, token_admin, mock_cliente_service_api
 ):
     mock_cliente_service_api.atualizar.side_effect = LookupError(
         'Cliente nao encontrado'
@@ -203,7 +203,7 @@ def test_atualizar_cliente_retorna_404_se_service_retornar_lookup_error(
     response = client_api.patch(
         '/clientes/10/atualizar-info',
         json={'nome': 'novo-nome'},
-        headers={'Authorization': f'Bearer {token_funcionario}'},
+        headers={'Authorization': f'Bearer {token_admin}'},
     )
 
     assert response.status_code == HTTPStatus.NOT_FOUND
@@ -244,13 +244,7 @@ def test_mudar_status_cliente_retorna_404_se_service_retornar_lookup_error(
     assert response.json() == {'detail': 'Cliente nao encontrado.'}
 
 
-def test_mudar_status_cliente_retorna_403_se_service_retornar_permission_error(
-    client_api, token_funcionario, mock_cliente_service_api
-):
-    mock_cliente_service_api.atualizar_status.side_effect = PermissionError(
-        'Sem permissao.'
-    )
-
+def test_mudar_status_cliente_sem_permissao_retorna_403(client_api, token_funcionario):
     response = client_api.patch(
         '/clientes/10/status',
         json={'ativo': False},
@@ -258,18 +252,14 @@ def test_mudar_status_cliente_retorna_403_se_service_retornar_permission_error(
     )
 
     assert response.status_code == HTTPStatus.FORBIDDEN
-    assert response.json() == {'detail': 'Sem permissao.'}
+    assert response.json() == {'detail': 'Operacao nao permitida.'}
 
 
-def test_listar_clientes_retorna_403_se_service_retornar_permission_error(
-    client_api, token_funcionario, mock_cliente_service_api
-):
-    mock_cliente_service_api.listar.side_effect = PermissionError('Sem permissao.')
-
+def test_listar_clientes_sem_permissao_retorna_403(client_api, token_funcionario):
     response = client_api.get(
         '/clientes/listar',
         headers={'Authorization': f'Bearer {token_funcionario}'},
     )
 
     assert response.status_code == HTTPStatus.FORBIDDEN
-    assert response.json() == {'detail': 'Sem permissao.'}
+    assert response.json() == {'detail': 'Operacao nao permitida.'}
