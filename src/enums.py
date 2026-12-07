@@ -27,23 +27,25 @@ class StatusVenda(StrEnum):
 class PermissaoCodigo(StrEnum):
     """Codigos de permissoes do sistemas"""
 
-    def __new__(cls, codigo: str, descricao: str):
+    def __new__(cls, codigo: str, descricao: str, apenas_admin: bool = False):
         obj = str.__new__(cls, codigo)
         obj._value_ = codigo
         obj.descricao = descricao
+        obj.apenas_admin = apenas_admin
 
         return obj
 
-    # Usuarios
-    USUARIO_CRIAR = 'usuario:criar', 'Permite cadastrar usuario'
-    USUARIO_EDITAR = 'usuario:editar', 'Permite editar informacoes de usuario'
-    USUARIO_LISTAR = 'usuario:listar', 'Permite visualizar resumo de usuario'
-    USUARIO_VISUALIZAR = 'usuario:visualizar', 'Permite visualizar detalhes de usuario'
-    USUARIO_ALTERAR_STATUS = 'usuario:alterar_status', 'Permite Ativa/Desativar usuario'
-    EDITAR_PERFIL = 'usuario:editar_perfil', 'Permiter editar o proprio perfil'
+    # Permissao de admin
+    PAPEL_GERENCIAR = 'papel:gerenciar', 'Gerenciar papeis e suas permissoes', True
 
-    # Papel
-    PAPEL_GERENCIAR = 'papel:gerenciar', 'Gerenciar papeis e suas permissoes'
+    # Usuarios
+    USUARIO_CRIAR = 'usuario:criar', 'Permite cadastrar usuarios'
+    USUARIO_LISTAR = 'usuario:listar', 'Permite visualizar resumo de usuarios'
+    USUARIO_RESETAR_SENHA = 'usuario:resetar_senha', 'Permite resetar senha de usuarios'
+    USUARIO_ALTERAR_STATUS = (
+        'usuario:alterar_status',
+        'Permite ativa/desativar usuarios',
+    )
 
     # Clientes
     CLIENTE_CRIAR = 'cliente:criar', 'Permite cadastrar clientes'

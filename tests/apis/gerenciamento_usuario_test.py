@@ -1,63 +1,62 @@
 from http import HTTPStatus
 
 
-def test_promover_gerente_a_gerente_api(client_api, funcionario, token_admin):
-    response = client_api.patch(
-        f'usuarios/{funcionario.id}/promover',
+def test_cadastrar_usuario_api(client_api, token_admin):
+    cadastro = {'nome': 'Bob', 'senha': 'senha'}
+
+    response = client_api.post(
+        '/usuarios/cadastro',
+        json=cadastro,
         headers={'Authorization': f'Bearer {token_admin}'},
     )
+    assert response.status_code == HTTPStatus.CREATED
 
-    assert response.status_code == HTTPStatus.OK
+    dados = response.json()
 
-    assert response.json() == {
-        'mensagem': f'{funcionario.nome} foi promovido com sucesso.'
-    }
-
-
-def test_promover_retorna_422_se_service_retornar_value_error(
-    client_api, mock_usuario_service_api, token_admin
-):
-    mock_usuario_service_api.promover_a_gerente.side_effect = ValueError(
-        'ID de usuário invalido.'
-    )
-
-    response = client_api.patch(
-        'usuarios/999/promover',
-        headers={'Authorization': f'Bearer {token_admin}'},
-    )
-
-    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
-    assert response.json() == {'detail': 'ID de usuário invalido.'}
+    assert dados['id'] is not None
+    assert dados['nome'] == 'Bob'
+    assert dados['papeis'] == []
+    assert dados['ativo'] is True
 
 
-def test_promover_retorna_404_se_service_retornar_lookup_error(
-    client_api, mock_usuario_service_api, token_admin
-):
-    mock_usuario_service_api.promover_a_gerente.side_effect = LookupError(
-        'Usuario nao encontrado.'
-    )
-    response = client_api.patch(
-        'usuarios/9999999/promover',
-        headers={'Authorization': f'Bearer {token_admin}'},
-    )
-
-    assert response.status_code == HTTPStatus.NOT_FOUND
-    assert response.json() == {'detail': 'Usuario nao encontrado.'}
-
-
-def test_promover_retorna_403_se_service_retornar_permission_error(
-    client_api, mock_usuario_service_api, token_funcionario
-):
-    mock_usuario_service_api.promover_a_gerente.side_effect = PermissionError(
-        'Sem permissao para promover.'
-    )
-    response = client_api.patch(
-        'usuarios/1/promover',
+def test_cadastrar_usuario_sem_permissao_retorna_403(client_api, token_funcionario):
+    response = client_api.post(
+        '/usuarios/cadastro',
+        json={'nome': 'Bob', 'senha': 'senha'},
         headers={'Authorization': f'Bearer {token_funcionario}'},
     )
 
     assert response.status_code == HTTPStatus.FORBIDDEN
-    assert response.json() == {'detail': 'Sem permissao para promover.'}
+    assert response.json() == {'detail': 'Operacao nao permitida.'}
+
+
+def test_listar_usuarios_retorna_lista_api(client_api, funcionario, token_admin):
+
+    response = client_api.get(
+        '/usuarios/listar', headers={'Authorization': f'Bearer {token_admin}'}
+    )
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json()['usuarios'][1] == {
+        'id': funcionario.id,
+        'nome': funcionario.nome,
+        'ativo': funcionario.ativo,
+        'papeis': [
+            {'nome': papel.nome, 'descricao': papel.descricao}
+            for papel in funcionario.papeis
+        ],
+    }
+
+
+def test_funcionario_listar_usuarios_sem_permissao_retorna_403(
+    client_api, token_funcionario
+):
+    response = client_api.get(
+        '/usuarios/listar', headers={'Authorization': f'Bearer {token_funcionario}'}
+    )
+
+    assert response.status_code == HTTPStatus.FORBIDDEN
+    assert response.json() == {'detail': 'Operacao nao permitida.'}
 
 
 def test_atualizar_status_usuario_ativo_para_inativo_api(
@@ -122,12 +121,8 @@ def test_atualizar_status_retorna_404_se_service_retornar_lookup_eroor(
     assert response.json() == {'detail': 'Usuario nao encontrado.'}
 
 
-def test_atualizar_status_retorna_403_se_service_retornar_permission_error(
-    client_api, mock_usuario_service_api, token_funcionario
-):
-    mock_usuario_service_api.atualizar_status.side_effect = PermissionError(
-        'Sem permissao para atualizar'
-    )
+def test_atualizar_status_sem_permissao_retorna_403(client_api, token_funcionario):
+
     response = client_api.patch(
         'usuarios/1/atualizar-status',
         json={'ativo': True},
@@ -135,7 +130,7 @@ def test_atualizar_status_retorna_403_se_service_retornar_permission_error(
     )
 
     assert response.status_code == HTTPStatus.FORBIDDEN
-    assert response.json() == {'detail': 'Sem permissao para atualizar'}
+    assert response.json() == {'detail': 'Operacao nao permitida.'}
 
 
 def test_resetar_senha_de_funcionario_api(client_api, funcionario, token_admin):
@@ -167,12 +162,7 @@ def test_resetar_senha_retorna_404_se_service_retornar_lookup_error(
     assert response.json() == {'detail': 'ID nao encontrado.'}
 
 
-def test_resetar_senha_retorna_403_se_service_retornar_permission_error(
-    client_api, mock_usuario_service_api, token_funcionario
-):
-    mock_usuario_service_api.resetar_senha.side_effect = PermissionError(
-        'Sem permissao para resetar senha.'
-    )
+def test_resetar_senha_sem_permissao_retorna_403(client_api, token_funcionario):
     response = client_api.patch(
         '/usuarios/1/resetar-senha',
         json={'nova_senha': 'nova_senha'},
@@ -180,4 +170,4 @@ def test_resetar_senha_retorna_403_se_service_retornar_permission_error(
     )
 
     assert response.status_code == HTTPStatus.FORBIDDEN
-    assert response.json() == {'detail': 'Sem permissao para resetar senha.'}
+    assert response.json() == {'detail': 'Operacao nao permitida.'}

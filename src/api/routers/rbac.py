@@ -1,17 +1,23 @@
 from http import HTTPStatus
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
+from src.api.dependencies.seguranca import solicitar_permissao
 from src.api.dependencies.services import RbacServiceDep
 from src.api.schemas.rbac import PapelCriar, PapelResponse
+from src.enums import PermissaoCodigo
+from src.models import Papel
 
-router = APIRouter(prefix='/rbac', tags=['rbac'])
+router = APIRouter(prefix='/rbac', tags=['Papeis-e-Permissoes'])
 
 
 @router.post(
-    '/criar/papel', response_model=PapelResponse, status_code=HTTPStatus.CREATED
+    '/criar/papel',
+    response_model=PapelResponse,
+    status_code=HTTPStatus.CREATED,
+    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_GERENCIAR))],
 )
-def criar_papel(papel: PapelCriar, service: RbacServiceDep):
+def criar_papel(papel: PapelCriar, service: RbacServiceDep) -> Papel:
     try:
         papel_novo = service.criar_papel(
             papel.nome, papel.descricao, papel.codigos_permissoes

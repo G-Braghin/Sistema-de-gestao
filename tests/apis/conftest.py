@@ -13,7 +13,8 @@ from src.api.dependencies.services import (
 )
 from src.api.security import criar_token
 from src.database.database import get_db
-from src.models import Papel
+from src.enums import PermissaoCodigo
+from src.models import Papel, Permissao
 from src.services.autenticacao import AutenticacaoService
 from src.services.cliente import ClienteService
 from src.services.estoque import EstoqueService
@@ -46,9 +47,19 @@ def settings():
 def admin(session):
     senha_limpa = 'senha'
 
+    permissoes = [
+        Permissao(
+            codigo=permissao.value,
+            descricao=permissao.descricao,
+        )
+        for permissao in PermissaoCodigo
+    ]
+
+    papel_admin = Papel(nome='Admin', permissoes=permissoes)
+
     usuario = UserFactory(
         senha=AutenticacaoService.gerar_senha_hash(senha_limpa),
-        papeis=[Papel(nome='Admin')],
+        papeis=[papel_admin],
     )
 
     session.add(usuario)
