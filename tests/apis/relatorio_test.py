@@ -102,13 +102,10 @@ def test_relatorio_estoque_baixo_api(client_api, token_admin, produto_db):
     ]
 
 
-def test_relatorio_venda_resumo_retorna_403_se_service_retornar_permission_error(
-    client_api, token_funcionario, mock_venda_service_api
+def test_relatorio_venda_resumo_sem_permissao_retornar_403(
+    client_api, token_funcionario
 ):
     periodo = {'inicio': '2026-01-01', 'fim': '2026-12-31'}
-    mock_venda_service_api.criar_resumo_relatorio.side_effect = PermissionError(
-        'Sem permissao'
-    )
     response = client_api.get(
         '/relatorios/venda-resumo',
         params=periodo,
@@ -116,16 +113,13 @@ def test_relatorio_venda_resumo_retorna_403_se_service_retornar_permission_error
     )
 
     assert response.status_code == HTTPStatus.FORBIDDEN
-    assert response.json() == {'detail': 'Sem permissao'}
+    assert response.json() == {'detail': 'Operacao nao permitida.'}
 
 
-def test_relatorio_mais_vendidos_retorna_403_se_service_retornar_permission_error(
-    client_api, token_funcionario, mock_venda_service_api
+def test_relatorio_mais_vendidos_sem_permissao_retornar_403(
+    client_api, token_funcionario
 ):
     periodo = {'inicio': '2026-01-01', 'fim': '2026-12-31'}
-    mock_venda_service_api.relatorio_produtos.side_effect = PermissionError(
-        'Sem permissao'
-    )
     response = client_api.get(
         '/relatorios/produtos-vendidos',
         params=periodo,
@@ -133,30 +127,22 @@ def test_relatorio_mais_vendidos_retorna_403_se_service_retornar_permission_erro
     )
 
     assert response.status_code == HTTPStatus.FORBIDDEN
-    assert response.json() == {'detail': 'Sem permissao'}
+    assert response.json() == {'detail': 'Operacao nao permitida.'}
 
 
-def test_relatorio_estoque_retorna_403_se_service_retornar_permission_error(
-    client_api, token_funcionario, mock_estoque_service_api
-):
-    mock_estoque_service_api.relatorio_estoque.side_effect = PermissionError(
-        'Sem permissao'
-    )
+def test_relatorio_estoque_sem_permissao_retornar_403(client_api, token_funcionario):
     response = client_api.get(
         '/relatorios/estoque',
         headers={'Authorization': f'Bearer {token_funcionario}'},
     )
 
     assert response.status_code == HTTPStatus.FORBIDDEN
-    assert response.json() == {'detail': 'Sem permissao'}
+    assert response.json() == {'detail': 'Operacao nao permitida.'}
 
 
-def test_relatorio_estoque_baixo_retorna_403_se_service_retornar_permission_error(
-    client_api, token_funcionario, mock_estoque_service_api
+def test_relatorio_estoque_baixo_sem_permissao_retornar_403(
+    client_api, token_funcionario
 ):
-    mock_estoque_service_api.relatorio_estoque_baixo.side_effect = PermissionError(
-        'Sem permissao'
-    )
     response = client_api.get(
         '/relatorios/estoque-limite',
         params={'limite': 10},
@@ -164,4 +150,4 @@ def test_relatorio_estoque_baixo_retorna_403_se_service_retornar_permission_erro
     )
 
     assert response.status_code == HTTPStatus.FORBIDDEN
-    assert response.json() == {'detail': 'Sem permissao'}
+    assert response.json() == {'detail': 'Operacao nao permitida.'}

@@ -138,21 +138,13 @@ def test_cancelar_venda_com_dados_validos(
         )
 
 
-def test_cancelar_venda_sem_permissao(venda_service, mock_venda_repo, user_funcionario):
-    with pytest.raises(PermissionError, match='Sem permissao'):
-        venda_service.cancelar_venda(user_funcionario, 1)
-
-    mock_venda_repo.cancelar_venda.assert_not_called()
-
-
-def test_listar_resumo_retorna_vendas(venda_service, mock_venda_repo, user_gerente):
+def test_listar_resumo_retorna_vendas(venda_service, mock_venda_repo):
     vendas = [object()]
     mock_venda_repo.listar_resumo.return_value = vendas
     inicio = date(2026, 9, 1)
     final = date(2026, 9, 30)
 
     resultado = venda_service.listar_resumo(
-        user_gerente,
         filtro_data=FiltroDatas.PERSONALIZADO,
         inicio_filtro=inicio,
         final_filtro=final,
@@ -166,27 +158,15 @@ def test_listar_resumo_retorna_vendas(venda_service, mock_venda_repo, user_geren
     )
 
 
-def test_listar_resumo_sem_permissao(venda_service, mock_venda_repo, user_funcionario):
-    with pytest.raises(PermissionError, match='Sem permissao'):
-        venda_service.listar_resumo(user_funcionario)
-
-    mock_venda_repo.listar_resumo.assert_not_called()
-
-
-def test_listar_resumo_usa_filtro_mes_atual_por_padrao(
-    venda_service, mock_venda_repo, user_gerente
-):
-    venda_service.listar_resumo(user_gerente)
+def test_listar_resumo_usa_filtro_mes_atual_por_padrao(venda_service, mock_venda_repo):
+    venda_service.listar_resumo()
 
     mock_venda_repo.listar_resumo.assert_called_once()
 
 
-def test_listar_resumo_com_datas_invalidas(
-    venda_service, mock_venda_repo, user_gerente
-):
+def test_listar_resumo_com_datas_invalidas(venda_service, mock_venda_repo):
     with pytest.raises(ValueError, match='As duas datas devem estar preenchidas'):
         venda_service.listar_resumo(
-            user_gerente,
             filtro_data=FiltroDatas.PERSONALIZADO,
             inicio_filtro=date(2026, 9, 1),
         )
@@ -217,39 +197,25 @@ def test_obter_datas_filtro(venda_service, filtro, inicio, final):
     relogio.now.assert_called_once_with(FUSO_HORARIO)
 
 
-def test_listar_venda_itens_retorna_venda(
-    venda_service, mock_venda_repo, user_gerente, venda_fake
-):
+def test_listar_venda_itens_retorna_venda(venda_service, mock_venda_repo, venda_fake):
     mock_venda_repo.buscar_por_id.return_value = venda_fake
 
-    resultado = venda_service.listar_venda_itens(user_gerente, venda_fake.id)
+    resultado = venda_service.listar_venda_itens(venda_fake.id)
 
     assert resultado is venda_fake
     mock_venda_repo.buscar_por_id.assert_called_once_with(venda_fake.id)
 
 
-def test_listar_venda_itens_nao_encontrada(
-    venda_service, mock_venda_repo, user_gerente
-):
+def test_listar_venda_itens_nao_encontrada(venda_service, mock_venda_repo):
     mock_venda_repo.buscar_por_id.return_value = None
 
     with pytest.raises(LookupError, match='ID nao encontrado'):
-        venda_service.listar_venda_itens(user_gerente, 1)
-
-
-def test_listar_venda_itens_sem_permissao(
-    venda_service, mock_venda_repo, user_funcionario
-):
-    with pytest.raises(PermissionError, match='Sem Permissao'):
-        venda_service.listar_venda_itens(user_funcionario, 1)
-
-    mock_venda_repo.buscar_por_id.assert_not_called()
+        venda_service.listar_venda_itens(1)
 
 
 def test_criar_resumo_relatorio_com_vendas_concluidas(
     venda_service,
     mock_venda_repo,
-    user_gerente,
 ):
     vendas = [
         SimpleNamespace(valor_total=Decimal('50.00')),
@@ -263,7 +229,6 @@ def test_criar_resumo_relatorio_com_vendas_concluidas(
     data_final = date(2026, 11, 5)
 
     resultado = venda_service.criar_resumo_relatorio(
-        usuario_logado=user_gerente,
         data_inicial=data_inicial,
         data_final=data_final,
     )
@@ -288,42 +253,17 @@ def test_criar_resumo_relatorio_com_vendas_concluidas(
     )
 
 
-def test_criar_resumo_relatorio_sem_permissao(
-    venda_service, mock_venda_repo, user_funcionario
-):
-
-    with pytest.raises(PermissionError, match='Sem permissao'):
-        venda_service.criar_resumo_relatorio(
-            user_funcionario, date(2026, 9, 1), date(2026, 9, 30)
-        )
-
-    mock_venda_repo.listar_resumo.assert_not_called()
-
-
 def test_relatorio_produtos_com_dados_validos(
     venda_service,
     mock_venda_repo,
-    user_gerente,
 ):
     relatorio_esperado = [MagicMock(spec=ProdutosVendidosResumo)]
     mock_venda_repo.listar_produtos_mais_vendidos.return_value = relatorio_esperado
 
     resultado = venda_service.relatorio_produtos(
-        usuario_logado=user_gerente,
         data_inicial=date(2026, 11, 1),
         data_final=date(2026, 11, 5),
     )
 
     assert resultado == relatorio_esperado
     mock_venda_repo.listar_produtos_mais_vendidos.assert_called_once()
-
-
-def test_relatorio_produtos_sem_permissao(
-    venda_service, mock_venda_repo, user_funcionario
-):
-    with pytest.raises(PermissionError, match='Sem permissao'):
-        venda_service.relatorio_produtos(
-            user_funcionario, date(2026, 9, 1), date(2026, 9, 30)
-        )
-
-    mock_venda_repo.listar_produtos_mais_vendidos.assert_not_called()

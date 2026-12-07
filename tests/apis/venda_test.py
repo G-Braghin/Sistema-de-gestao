@@ -139,36 +139,24 @@ def test_cancelar_venda_retorna_404_se_service_retornar_lookup_error(
     assert response.json() == {'detail': 'Venda nao encontrado.'}
 
 
-def test_cancelar_venda_retorna_403_se_service_retornar_permission_error(
-    client_api, token_funcionario, mock_venda_service_api
-):
-    mock_venda_service_api.cancelar_venda.side_effect = PermissionError(
-        'Sem permissao para cancelar venda.'
-    )
-
+def test_cancelar_venda_sem_permissao_retorna_403(client_api, token_funcionario):
     response = client_api.post(
         '/vendas/999/cancelar',
         headers={'Authorization': f'Bearer {token_funcionario}'},
     )
 
     assert response.status_code == HTTPStatus.FORBIDDEN
-    assert response.json() == {'detail': 'Sem permissao para cancelar venda.'}
+    assert response.json() == {'detail': 'Operacao nao permitida.'}
 
 
-def test_listar_venda_resumo_retorna_403_se_service_retornar_permission_error(
-    client_api, token_funcionario, mock_venda_service_api
-):
-    mock_venda_service_api.listar_resumo.side_effect = PermissionError(
-        'Sem permissao para listar.'
-    )
-
+def test_listar_venda_resumo_sem_permissao_retorna_403(client_api, token_funcionario):
     response = client_api.get(
         '/vendas/listar',
         headers={'Authorization': f'Bearer {token_funcionario}'},
     )
 
     assert response.status_code == HTTPStatus.FORBIDDEN
-    assert response.json() == {'detail': 'Sem permissao para listar.'}
+    assert response.json() == {'detail': 'Operacao nao permitida.'}
 
 
 def test_listar_venda_detalhe_retorna_404_se_service_retornar_lookup_error(
@@ -187,17 +175,11 @@ def test_listar_venda_detalhe_retorna_404_se_service_retornar_lookup_error(
     assert response.json() == {'detail': 'Venda nao encontrada.'}
 
 
-def test_listar_venda_detalhe_retorna_403_se_service_retornar_permission_error(
-    client_api, token_funcionario, mock_venda_service_api
-):
-    mock_venda_service_api.listar_venda_itens.side_effect = PermissionError(
-        'Sem permissao para listar.'
-    )
-
+def test_listar_venda_detalhe_sem_permissao_retorna_403(client_api, token_funcionario):
     response = client_api.get(
         '/vendas/10/listar-detalhe',
         headers={'Authorization': f'Bearer {token_funcionario}'},
     )
 
     assert response.status_code == HTTPStatus.FORBIDDEN
-    assert response.json() == {'detail': 'Sem permissao para listar.'}
+    assert response.json() == {'detail': 'Operacao nao permitida.'}
