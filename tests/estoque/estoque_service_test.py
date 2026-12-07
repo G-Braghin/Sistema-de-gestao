@@ -3,7 +3,7 @@ from decimal import Decimal
 import pytest
 
 from src.dtos.relatorio_estoque_resumo import RelatorioEstoqueResumo
-from src.enums import MotivoMovimentacao, PapelEnum, TipoMovimentacao
+from src.enums import MotivoMovimentacao, TipoMovimentacao
 from src.models import Movimentacao, Produto
 
 
@@ -11,25 +11,6 @@ def criar_produto(nome, preco, quantidade, id_produto):
     produto = Produto(nome=nome, preco=preco, quantidade=quantidade)
     produto.id = id_produto
     return produto
-
-
-@pytest.mark.parametrize('operacao', ['dar_entrada', 'dar_saida'])
-def test_funcionario_nao_pode_alterar_estoque(
-    estoque_service,
-    mock_product_repository,
-    mock_mov_repository,
-    operacao,
-    user_funcionario,
-):
-
-    with pytest.raises(PermissionError, match='Sem permissao'):
-        getattr(estoque_service, operacao)(
-            user_funcionario, 1, 5, MotivoMovimentacao.AJUSTE
-        )
-
-    mock_product_repository.buscar_por_id_para_atualizar.assert_not_called()
-    mock_product_repository.atualizar.assert_not_called()
-    mock_mov_repository.criar.assert_not_called()
 
 
 def test_dar_entrada_com_quantidade_valida(
@@ -152,8 +133,6 @@ def test_dar_saida_com_estoque_insuficiente(
 def test_listar_movimentacoes_com_administrador(
     estoque_service, mock_mov_repository, user_gerente
 ):
-    user_gerente.papel = PapelEnum.ADMIN
-
     movimentacoes = [
         Movimentacao(
             id_produto=1,
@@ -173,52 +152,17 @@ def test_listar_movimentacoes_com_administrador(
 
     mock_mov_repository.listar.return_value = movimentacoes
 
-    resultado = estoque_service.listar_movimentacoes(user_gerente)
+    resultado = estoque_service.listar_movimentacoes()
 
     assert resultado == movimentacoes
     mock_mov_repository.listar.assert_called_once()
 
 
-def test_listar_movimentacoes_com_gerente(
-    estoque_service, mock_mov_repository, user_gerente
-):
-    movimentacoes = [
-        Movimentacao(
-            id_produto=1,
-            id_usuario=user_gerente.id,
-            tipo_movimentacao=TipoMovimentacao.ENTRADA,
-            motivo=MotivoMovimentacao.REPOSICAO,
-            quantidade=5,
-        )
-    ]
-
-    mock_mov_repository.listar.return_value = movimentacoes
-
-    resultado = estoque_service.listar_movimentacoes(user_gerente)
-
-    assert resultado == movimentacoes
-    mock_mov_repository.listar.assert_called_once()
-
-
-def test_listar_movimentacoes_sem_permissao(
-    estoque_service, mock_mov_repository, user_funcionario
-):
-    user_funcionario.papel = PapelEnum.FUNCIONARIO
-    with pytest.raises(PermissionError, match='Você não tem permissão'):
-        estoque_service.listar_movimentacoes(user_funcionario)
-
-    mock_mov_repository.listar.assert_not_called()
-
-
-@pytest.mark.parametrize('papel', [PapelEnum.ADMIN, PapelEnum.GERENTE])
 def test_relatorio_estoque_calcula_totais(
     estoque_service,
     mock_product_repository,
     mock_mov_repository,
-    user_gerente,
-    papel,
 ):
-    user_gerente.papel = papel
     produtos = [
         criar_produto('TECLADO', Decimal('150.00'), 5, 1),
         criar_produto('MOUSE', Decimal('25.00'), 10, 2),
@@ -226,7 +170,7 @@ def test_relatorio_estoque_calcula_totais(
     ]
     mock_product_repository.listar.return_value = produtos
 
-    relatorio = estoque_service.relatorio_estoque(user_gerente)
+    relatorio = estoque_service.relatorio_estoque()
 
     assert isinstance(relatorio, RelatorioEstoqueResumo)
     assert relatorio.produtos == produtos
@@ -242,12 +186,10 @@ def test_relatorio_estoque_calcula_totais(
     mock_mov_repository.criar.assert_not_called()
 
 
-def test_relatorio_estoque_sem_produtos(
-    estoque_service, mock_product_repository, user_gerente
-):
+def test_relatorio_estoque_sem_produtos(estoque_service, mock_product_repository):
     mock_product_repository.listar.return_value = []
 
-    relatorio = estoque_service.relatorio_estoque(user_gerente)
+    relatorio = estoque_service.relatorio_estoque()
 
     assert isinstance(relatorio, RelatorioEstoqueResumo)
     assert relatorio.produtos == []
@@ -257,7 +199,7 @@ def test_relatorio_estoque_sem_produtos(
 
 
 def test_relatorio_estoque_com_todos_os_produtos_zerados(
-    estoque_service, mock_product_repository, user_gerente
+    estoque_service, mock_product_repository
 ):
     produtos = [
         criar_produto('TECLADO', Decimal('150.00'), 0, 1),
@@ -265,7 +207,7 @@ def test_relatorio_estoque_com_todos_os_produtos_zerados(
     ]
     mock_product_repository.listar.return_value = produtos
 
-    relatorio = estoque_service.relatorio_estoque(user_gerente)
+    relatorio = estoque_service.relatorio_estoque()
 
     assert relatorio.produtos == produtos
     assert relatorio.quantidade_produtos_cadastrados == len(produtos)
@@ -273,36 +215,21 @@ def test_relatorio_estoque_com_todos_os_produtos_zerados(
     assert relatorio.quantidade_produtos_sem_estoque == len(produtos)
 
 
-def test_relatorio_estoque_sem_permissao(
-    estoque_service, mock_product_repository, user_funcionario
-):
-    user_funcionario.papel = PapelEnum.FUNCIONARIO
-
-    with pytest.raises(PermissionError, match='Você não tem permissão'):
-        estoque_service.relatorio_estoque(user_funcionario)
-
-    mock_product_repository.listar.assert_not_called()
-
-
 def test_relatorio_estoque_propaga_erro_da_consulta(
-    estoque_service, mock_product_repository, user_gerente
+    estoque_service, mock_product_repository
 ):
     erro = RuntimeError('Erro ao consultar produtos')
     mock_product_repository.listar.side_effect = erro
 
     with pytest.raises(RuntimeError, match='Erro ao consultar produtos'):
-        estoque_service.relatorio_estoque(user_gerente)
+        estoque_service.relatorio_estoque()
 
 
-@pytest.mark.parametrize('papel', [PapelEnum.ADMIN, PapelEnum.GERENTE])
 def test_relatorio_estoque_baixo_filtra_e_ordena(
     estoque_service,
     mock_product_repository,
     mock_mov_repository,
-    user_gerente,
-    papel,
 ):
-    user_gerente.papel = papel
     produtos = [
         criar_produto('TECLADO', Decimal('150.00'), 5, 1),
         criar_produto('ADAPTADOR', Decimal('20.00'), 6, 2),
@@ -312,7 +239,7 @@ def test_relatorio_estoque_baixo_filtra_e_ordena(
     ]
     mock_product_repository.listar.return_value = produtos
 
-    resultado = estoque_service.relatorio_estoque_baixo(user_gerente, 5)
+    resultado = estoque_service.relatorio_estoque_baixo(5)
 
     assert resultado == [produtos[3], produtos[4], produtos[2], produtos[0]]
     assert [produto.id for produto in produtos] == [1, 2, 3, 4, 5]
@@ -324,44 +251,31 @@ def test_relatorio_estoque_baixo_filtra_e_ordena(
 
 
 def test_relatorio_estoque_baixo_com_limite_zero(
-    estoque_service, mock_product_repository, user_gerente
+    estoque_service, mock_product_repository
 ):
     produto_zerado = criar_produto('CABO', Decimal('15.00'), 0, 1)
     produto_com_estoque = criar_produto('MOUSE', Decimal('25.00'), 1, 2)
     mock_product_repository.listar.return_value = [produto_com_estoque, produto_zerado]
 
-    resultado = estoque_service.relatorio_estoque_baixo(user_gerente, 0)
+    resultado = estoque_service.relatorio_estoque_baixo(0)
 
     assert resultado == [produto_zerado]
 
 
-def test_relatorio_estoque_baixo_sem_produtos(
-    estoque_service, mock_product_repository, user_gerente
-):
+def test_relatorio_estoque_baixo_sem_produtos(estoque_service, mock_product_repository):
     mock_product_repository.listar.return_value = []
 
-    resultado = estoque_service.relatorio_estoque_baixo(user_gerente, 5)
+    resultado = estoque_service.relatorio_estoque_baixo(5)
 
     assert resultado == []
 
 
 def test_relatorio_estoque_baixo_sem_produtos_dentro_do_limite(
-    estoque_service, mock_product_repository, user_gerente, produto
+    estoque_service, mock_product_repository, produto
 ):
     produto.quantidade = 10
     mock_product_repository.listar.return_value = [produto]
 
-    resultado = estoque_service.relatorio_estoque_baixo(user_gerente, 5)
+    resultado = estoque_service.relatorio_estoque_baixo(5)
 
     assert resultado == []
-
-
-def test_relatorio_estoque_baixo_sem_permissao(
-    estoque_service, mock_product_repository, user_funcionario
-):
-    user_funcionario.papel = PapelEnum.FUNCIONARIO
-
-    with pytest.raises(PermissionError, match='Você não tem permissão'):
-        estoque_service.relatorio_estoque_baixo(user_funcionario, 5)
-
-    mock_product_repository.listar.assert_not_called()

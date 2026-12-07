@@ -1,5 +1,5 @@
 from src.dtos.relatorio_estoque_resumo import RelatorioEstoqueResumo
-from src.enums import MotivoMovimentacao, PapelEnum, TipoMovimentacao
+from src.enums import MotivoMovimentacao, TipoMovimentacao
 from src.models import Movimentacao, Produto, Usuario
 from src.repositories.movimentacao import MovimentacaoRepository
 from src.repositories.produto import ProdutoRepository
@@ -16,10 +16,7 @@ class EstoqueService:
         self.produto_repository = produto_repository
         self.movimentacao_repository = movimentacao_repository
 
-    def _procurar_produto(self, usuario_logado: Usuario, id_produto: int, id_venda):
-        if usuario_logado.papel == PapelEnum.FUNCIONARIO and id_venda is None:
-            raise PermissionError('Sem permissao para mecher no estoque')
-
+    def _procurar_produto(self, id_produto: int):
         produto = self.produto_repository.buscar_por_id_para_atualizar(id_produto)
         if not produto:
             raise LookupError(PRODUTO_NAO_ENCONTRADO)
@@ -56,7 +53,7 @@ class EstoqueService:
         id_venda: int | None = None,
     ) -> Movimentacao:
 
-        produto = self._procurar_produto(usuario_logado, id_produto, id_venda)
+        produto = self._procurar_produto(id_produto)
 
         produto.quantidade += entrada_estoque
         self.produto_repository.atualizar(produto)
@@ -81,7 +78,7 @@ class EstoqueService:
         id_venda: int | None = None,
     ) -> Movimentacao:
 
-        produto = self._procurar_produto(usuario_logado, id_produto, id_venda)
+        produto = self._procurar_produto(id_produto)
 
         if saida_estoque > produto.quantidade:
             raise ValueError(f'Estoque indisponivel! Disponivel {produto.quantidade}.')
@@ -100,21 +97,10 @@ class EstoqueService:
 
         return movimentacao
 
-    def listar_movimentacoes(self, usuario_logado: Usuario) -> list[Movimentacao]:
-        if usuario_logado.papel not in {
-            PapelEnum.ADMIN,
-            PapelEnum.GERENTE,
-        }:
-            raise PermissionError(
-                'Você não tem permissão para ver o histórico de movimentações.'
-            )
+    def listar_movimentacoes(self) -> list[Movimentacao]:
         return self.movimentacao_repository.listar()
 
-    def relatorio_estoque(self, usuario_logado: Usuario) -> RelatorioEstoqueResumo:
-        if usuario_logado.papel == PapelEnum.FUNCIONARIO:
-            raise PermissionError(
-                'Você não tem permissão para ver o relatorio de estoque.'
-            )
+    def relatorio_estoque(self) -> RelatorioEstoqueResumo:
         produtos = self.produto_repository.listar()
 
         total = len(produtos)
@@ -133,14 +119,7 @@ class EstoqueService:
             quantidade_produtos_sem_estoque=total_zero,
         )
 
-    def relatorio_estoque_baixo(
-        self, usuario_logado: Usuario, limite: int
-    ) -> list[Produto]:
-        if usuario_logado.papel == PapelEnum.FUNCIONARIO:
-            raise PermissionError(
-                'Você não tem permissão para ver o relatorio de estoque.'
-            )
-
+    def relatorio_estoque_baixo(self, limite: int) -> list[Produto]:
         produtos = self.produto_repository.listar()
         produtos_limite = []
         for produto in produtos:

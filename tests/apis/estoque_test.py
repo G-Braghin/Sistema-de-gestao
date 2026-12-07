@@ -76,9 +76,7 @@ def test_entrada_estoque_retorna_404_se_service_retornar_lookup_error(
     assert response.json() == {'detail': 'Produto nao encontrado!'}
 
 
-def test_entrada_estoque_retorna_403_se_service_retornar_permission_error(
-    client_api, token_funcionario
-):
+def test_entrada_estoque_sem_permissao_retorna_403(client_api, token_funcionario):
     response = client_api.post(
         '/estoque/10/entrada',
         json={'quantidade': 10, 'motivo': MotivoMovimentacao.REPOSICAO},
@@ -86,7 +84,7 @@ def test_entrada_estoque_retorna_403_se_service_retornar_permission_error(
     )
 
     assert response.status_code == HTTPStatus.FORBIDDEN
-    assert response.json() == {'detail': 'Sem permissao para mecher no estoque'}
+    assert response.json() == {'detail': 'Operacao nao permitida.'}
 
 
 def test_entrada_saida_retornar_400_se_service_retornar_value_error(
@@ -117,9 +115,7 @@ def test_entrada_saida_retornar_404_se_service_retornar_lookup_error(
     assert response.json() == {'detail': 'Produto nao encontrado!'}
 
 
-def test_entrada_saida_retornar_403_se_service_retornar_permission_error(
-    client_api, token_funcionario
-):
+def test_entrada_saida_sem_permissao_retorna_403(client_api, token_funcionario):
     response = client_api.post(
         '/estoque/10/saida',
         json={'quantidade': 10, 'motivo': MotivoMovimentacao.AJUSTE},
@@ -127,18 +123,14 @@ def test_entrada_saida_retornar_403_se_service_retornar_permission_error(
     )
 
     assert response.status_code == HTTPStatus.FORBIDDEN
-    assert response.json() == {'detail': 'Sem permissao para mecher no estoque'}
+    assert response.json() == {'detail': 'Operacao nao permitida.'}
 
 
-def test_listar_movimentacao_retorna_403_se_service_retornar_permission_error(
-    client_api, token_funcionario
-):
+def test_listar_movimentacao_sem_permissao_retorna_403(client_api, token_funcionario):
     response = client_api.get(
         '/estoque/listar',
         headers={'Authorization': f'Bearer {token_funcionario}'},
     )
 
     assert response.status_code == HTTPStatus.FORBIDDEN
-    assert response.json() == {
-        'detail': 'Você não tem permissão para ver o histórico de movimentações.'
-    }
+    assert response.json() == {'detail': 'Operacao nao permitida.'}
