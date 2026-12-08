@@ -1,5 +1,5 @@
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from src.models import Papel, Permissao
 
@@ -11,14 +11,13 @@ class RbacRepository:
     def listar_permissoes(self) -> list[Permissao]:
         """Metodo para listar permissoes do banco."""
         permissoes = self.session.scalars(select(Permissao).order_by(Permissao.codigo))
-
         return list(permissoes)
 
-    def adicionar_permissoes(self, permissoes: Permissao) -> None:
+    def adicionar_permissoes(self, permissoes: list[Permissao]) -> None:
         """Metodo para adicionar permissoes ao banco."""
         self.session.add_all(permissoes)
 
-    def deletar_permissoes(self, permissoes: Permissao) -> None:
+    def deletar_permissoes(self, permissoes: list[Permissao]) -> None:
         """Metodo para deletar permissoes do banco."""
         self.session.delete_all(permissoes)
 
@@ -33,11 +32,23 @@ class RbacRepository:
         """Metodo para criar papel no banco."""
         self.session.add(papel)
         self.session.flush()
-
         return papel
 
     def buscar_papel_nome(self, nome: str) -> Papel | None:
-        """Metodo para buscar papel pelo nome no banco"""
+        """Metodo para buscar papel pelo nome no banco."""
         papel = self.session.scalar(select(Papel).where(Papel.nome == nome))
+        return papel
 
+    def listar_papeis(self) -> list[Papel]:
+        """Metodo para listar papeis registrados no sistema banco"""
+        papeis = self.session.scalars(select(Papel).order_by(Papel.nome))
+        return list(papeis)
+
+    def buscar_papel_com_permissoes(self, papel_id) -> Papel | None:
+        """Metodo para buscar papel pelo id com suas permissoes"""
+        papel = self.session.scalar(
+            select(Papel)
+            .where(Papel.id == papel_id)
+            .options(selectinload(Papel.permissoes))
+        )
         return papel

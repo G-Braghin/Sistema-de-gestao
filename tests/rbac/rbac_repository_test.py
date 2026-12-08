@@ -72,3 +72,23 @@ def test_buscar_papel_banco(rbac_repository, papel_db):
     assert resultado.id == papel_db.id
     assert resultado.protegido == papel_db.protegido
     assert resultado.descricao == papel_db.descricao
+
+
+def test_listar_papeis_banco(rbac_repository, papel_db):
+    resultado = rbac_repository.listar_papeis()
+
+    assert papel_db in resultado
+    assert resultado[0].id == papel_db.id
+    assert resultado[0].nome == papel_db.nome
+    assert resultado[0].descricao == papel_db.descricao
+
+
+def test_buscar_papel_com_permissoes_banco(rbac_repository, papel_db, permissoes_db):
+    papel_db.permissoes = permissoes_db
+    resultado = rbac_repository.buscar_papel_com_permissoes(papel_db.id)
+
+    assert resultado == papel_db
+    assert resultado.id == papel_db.id
+    assert resultado.nome == papel_db.nome
+    assert resultado.descricao == papel_db.descricao
+    assert resultado.permissoes == permissoes_db

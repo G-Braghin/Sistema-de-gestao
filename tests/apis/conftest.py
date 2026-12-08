@@ -44,9 +44,7 @@ def settings():
 
 
 @pytest.fixture
-def admin(session):
-    senha_limpa = 'senha'
-
+def papel_admin(session):
     permissoes = [
         Permissao(
             codigo=permissao.value,
@@ -54,9 +52,17 @@ def admin(session):
         )
         for permissao in PermissaoCodigo
     ]
+    admin = Papel(nome='Admin', permissoes=permissoes)
+    session.add(admin)
+    session.commit()
+    session.refresh(admin)
 
-    papel_admin = Papel(nome='Admin', permissoes=permissoes)
+    return admin
 
+
+@pytest.fixture
+def admin(session, papel_admin):
+    senha_limpa = 'senha'
     usuario = UserFactory(
         senha=AutenticacaoService.gerar_senha_hash(senha_limpa),
         papeis=[papel_admin],
@@ -65,7 +71,6 @@ def admin(session):
     session.add(usuario)
     session.commit()
     session.refresh(usuario)
-
     usuario.senha_limpa = senha_limpa
 
     return usuario

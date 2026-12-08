@@ -35,6 +35,12 @@ class PermissaoCodigo(StrEnum):
 
         return obj
 
+    # Papel
+    PAPEL_LISTAR = 'papel:listar', 'Permite listar papeis que estao no sistema'
+    PAPEL_VISUALIZAR = (
+        'papel:visualizar',
+        'Permite ver as permissoes de papeis do sistema',
+    )
     # Permissao de admin
     PAPEL_GERENCIAR = 'papel:gerenciar', 'Gerenciar papeis e suas permissoes', True
 

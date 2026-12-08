@@ -119,3 +119,33 @@ def test_garantir_papel_admin_se_ja_existe(rbac_service, mock_rbac_repo, permiss
     mock_rbac_repo.listar_permissoes.assert_called_once()
     assert resultado == papel_existente
     assert resultado.permissoes == permissoes
+
+
+def test_listar_papeis(rbac_service, mock_rbac_repo, papel):
+    mock_rbac_repo.listar_papeis.return_value = [papel]
+
+    resultado = rbac_service.listar_papeis()
+
+    assert resultado == [papel]
+    assert resultado[0].id == papel.id
+    assert resultado[0].nome == papel.nome
+    assert resultado[0].descricao == papel.descricao
+
+
+def test_buscar_papel_destalhes(rbac_service, mock_rbac_repo, papel, permissoes):
+    papel.permissoes = permissoes
+
+    mock_rbac_repo.buscar_papel_com_permissoes.return_value = papel
+
+    resultado = rbac_service.buscar_papel_detalhes(papel.id)
+
+    assert resultado == papel
+    assert resultado.id == papel.id
+    assert resultado.permissoes == permissoes
+
+
+def test_buscar_papel_detalhes_retorna_none(rbac_service, mock_rbac_repo):
+    mock_rbac_repo.buscar_papel_com_permissoes.return_value = None
+
+    with pytest.raises(LookupError, match='Papel nao encontrado no banco.'):
+        rbac_service.buscar_papel_detalhes(9)
