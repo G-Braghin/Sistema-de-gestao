@@ -1,9 +1,11 @@
 from http import HTTPStatus
 
+import pytest
+
 
 def test_criar_papel_api(client_api, token_admin):
     response = client_api.post(
-        '/rbac/criar/papel',
+        '/rbac/papeis',
         json={
             'nome': 'funcionario   ',
             'descricao': 'Uma descricao',
@@ -24,7 +26,7 @@ def test_criar_papel_retorna_422_se_service_retorna_value_error(
     mock_rbac_service_api.criar_papel.side_effect = ValueError('Papel ja existe')
 
     response = client_api.post(
-        '/rbac/criar/papel',
+        '/rbac/papeis',
         json={
             'nome': 'funcionario',
             'descricao': 'Uma descricao',
@@ -39,7 +41,7 @@ def test_criar_papel_retorna_422_se_service_retorna_value_error(
 
 def test_listar_papeis_api(client_api, token_admin, papel_admin):
     response = client_api.get(
-        '/rbac/papel/listar',
+        '/rbac/papeis/',
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
@@ -52,7 +54,7 @@ def test_listar_papeis_api(client_api, token_admin, papel_admin):
 
 def test_buscar_papel_detalhes_api(client_api, token_admin, papel_admin):
     response = client_api.get(
-        f'/rbac/papel/buscar/{papel_admin.id}',
+        f'/rbac/papeis/{papel_admin.id}',
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
@@ -76,9 +78,116 @@ def test_buscar_papel_detalhes_retorna_404_se_service_retornar_lookuperror(
         'Papel nao encontrado.'
     )
     response = client_api.get(
-        '/rbac/papel/buscar/9',
+        '/rbac/papeis/9',
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
     assert response.status_code == HTTPStatus.NOT_FOUND
     assert response.json() == {'detail': 'Papel nao encontrado.'}
+
+
+def test_deletar_papel_api(client_api, token_admin, papel_gerente):
+    response = client_api.delete(
+        f'/rbac/papeis/{papel_gerente.id}',
+        headers={'Authorization': f'Bearer {token_admin}'},
+    )
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json() == {'mensagem': 'Papel deletado com sucesso!'}
+
+
+@pytest.mark.parametrize(
+    ('erro', 'mensagem', 'status'),
+    [
+        (LookupError, 'Papel nao encontrado', HTTPStatus.NOT_FOUND),
+        (PermissionError, 'Papel protegido pelo sistema', HTTPStatus.FORBIDDEN),
+    ],
+)
+def test_deletar_papel_service_retornar_erro(
+    client_api, token_admin, mock_rbac_service_api, erro, mensagem, status
+):
+    mock_rbac_service_api.deletar_papel.side_effect = erro(mensagem)
+    response = client_api.delete(
+        '/rbac/papeis/1',
+        headers={'Authorization': f'Bearer {token_admin}'},
+    )
+
+    assert response.status_code == status
+    assert response.json() == {'detail': mensagem}
+
+
+def test_editar_permissoes_api(client_api, token_admin, papel_gerente):
+    response = client_api.patch(
+        f'/rbac/papeis/{papel_gerente.id}/permissoes',
+        json=[],
+        headers={'Authorization': f'Bearer {token_admin}'},
+    )
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json() == {
+        'mensagem': f'Permissoes de {papel_gerente.nome} alterada com sucesso.'
+    }
+
+
+@pytest.mark.parametrize(
+    ('erro', 'mensagem', 'status'),
+    [
+        (ValueError, 'Permissoes duplicadas', HTTPStatus.UNPROCESSABLE_CONTENT),
+        (LookupError, 'Papel nao encontrado', HTTPStatus.NOT_FOUND),
+        (PermissionError, 'Papel protegido pelo sistema', HTTPStatus.FORBIDDEN),
+    ],
+)
+def test_editar_permissoes_service_retornar_erro(
+    client_api, token_admin, mock_rbac_service_api, erro, mensagem, status
+):
+    mock_rbac_service_api.editar_permissoes.side_effect = erro(mensagem)
+
+    response = client_api.patch(
+        '/rbac/papeis/9/permissoes',
+        json=[],
+        headers={'Authorization': f'Bearer {token_admin}'},
+    )
+    assert response.status_code == status
+    assert response.json() == {'detail': mensagem}
+
+
+def test_editar_info_papel_api(client_api, token_admin, papel_gerente):
+    response = client_api.patch(
+        f'/rbac/papeis/{papel_gerente.id}',
+        json={'nome': 'novo nome', 'descricao': 'nova descricao'},
+        headers={'Authorization': f'Bearer {token_admin}'},
+    )
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json() == {
+        'id': papel_gerente.id,
+        'nome': 'Novo Nome',
+        'descricao': 'nova descricao',
+    }
+
+
+@pytest.mark.parametrize(
+    ('erro', 'mensagem', 'status'),
+    [
+        (
+            ValueError,
+            'Informe ao menos um campo para editar',
+            HTTPStatus.UNPROCESSABLE_CONTENT,
+        ),
+        (LookupError, 'Papel nao encontrado', HTTPStatus.NOT_FOUND),
+        (PermissionError, 'Papel protegido pelo sistema', HTTPStatus.FORBIDDEN),
+    ],
+)
+def test_editar_info_papel_service_retorna_erro(
+    client_api, token_admin, mock_rbac_service_api, erro, mensagem, status
+):
+    mock_rbac_service_api.editar_info_papel.side_effect = erro(mensagem)
+
+    response = client_api.patch(
+        '/rbac/papeis/9',
+        json={'nome': None, 'descricao': None},
+        headers={'Authorization': f'Bearer {token_admin}'},
+    )
+
+    assert response.status_code == status
+    assert response.json() == {'detail': mensagem}

@@ -149,3 +149,95 @@ def test_buscar_papel_detalhes_retorna_none(rbac_service, mock_rbac_repo):
 
     with pytest.raises(LookupError, match='Papel nao encontrado no banco.'):
         rbac_service.buscar_papel_detalhes(9)
+
+
+def test_verificar_papel_nao_encontrado(rbac_service):
+    papel = None
+    with pytest.raises(LookupError, match='Papel nao encontrado.'):
+        rbac_service._verificar_papel(papel)
+
+
+def test_verificar_papel_protegido(rbac_service, papel):
+    papel.protegido = True
+    with pytest.raises(PermissionError, match='Papel protegido pelo sistema.'):
+        rbac_service._verificar_papel(papel)
+
+
+def test_deletar_papel(rbac_service, mock_rbac_repo, papel):
+    mock_rbac_repo.buscar_papel_com_permissoes.return_value = papel
+
+    rbac_service.deletar_papel(papel.id)
+
+    mock_rbac_repo.buscar_papel_com_permissoes.assert_called_once_with(papel.id)
+    mock_rbac_repo.deletar_papel.assert_called_once_with(papel)
+
+
+def test_editar_permissoes(rbac_service, mock_rbac_repo, papel, permissoes):
+    perm_ids = [perm.id for perm in permissoes]
+    papel.permissoes = []
+
+    mock_rbac_repo.buscar_papel_com_permissoes.return_value = papel
+    mock_rbac_repo.buscar_permissoes_id.return_value = permissoes
+    mock_rbac_repo.editar_papel.return_value = papel
+
+    resultado = rbac_service.editar_permissoes(papel.id, permissoes_ids=perm_ids)
+
+    assert resultado == papel
+    assert papel.permissoes == permissoes
+    mock_rbac_repo.buscar_papel_com_permissoes.assert_called_once_with(papel.id)
+    mock_rbac_repo.buscar_permissoes_id.assert_called_once_with(perm_ids)
+    mock_rbac_repo.editar_papel.assert_called_once_with(papel)
+
+
+def test_editar_permissoes_com_permissoes_duplicadas(
+    rbac_service, mock_rbac_repo, papel
+):
+    mock_rbac_repo.buscar_papel_com_permissoes.return_value = papel
+    ids = [1, 1, 2, 3, 3]
+
+    with pytest.raises(ValueError, match='Existem permissoes duplicadas.'):
+        rbac_service.editar_permissoes(papel.id, permissoes_ids=ids)
+
+
+def test_editar_permissoes_ids_permissoes_nao_encontrados(
+    rbac_service, mock_rbac_repo, papel
+):
+    ids = [1, 2, 3, 99]
+    ids_encontrados = [1, 2, 3]
+    mock_rbac_repo.buscar_papel_com_permissoes.return_value = papel
+    mock_rbac_repo.buscar_permissoes_id.return_value = ids_encontrados
+
+    with pytest.raises(
+        LookupError, match='Uma ou mais permissoes nao foram encontradas.'
+    ):
+        rbac_service.editar_permissoes(papel.id, permissoes_ids=ids)
+
+
+def test_editar_infos_papeis(rbac_service, mock_rbac_repo, papel):
+    nome = 'novo nome'
+    descricao = 'nova descricao'
+
+    mock_rbac_repo.buscar_papel_com_permissoes.return_value = papel
+    mock_rbac_repo.buscar_papel_nome.return_value = None
+    mock_rbac_repo.editar_papel.return_value = papel
+
+    resultado = rbac_service.editar_info_papel(papel.id, nome=nome, descricao=descricao)
+
+    assert resultado.id == papel.id
+    assert resultado.nome == nome
+    assert resultado.descricao == descricao
+
+
+def test_editar_infos_nada_informado(rbac_service):
+    with pytest.raises(ValueError, match='Informe ao menos um campo para editar'):
+        rbac_service.editar_info_papel(99)
+
+
+def test_editar_infos_ja_existe(rbac_service, mock_rbac_repo, papel):
+    papel_editar = Papel(nome='Estoquista')
+    papel_editar.id = 2
+    mock_rbac_repo.buscar_papel_com_permissoes.return_value = papel_editar
+    mock_rbac_repo.buscar_papel_nome.return_value = papel
+
+    with pytest.raises(ValueError, match='Ja existe um papel com esse nome.'):
+        rbac_service.editar_info_papel(papel_editar.id, nome=papel.nome)

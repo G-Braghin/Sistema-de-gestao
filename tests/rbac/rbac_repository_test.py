@@ -92,3 +92,36 @@ def test_buscar_papel_com_permissoes_banco(rbac_repository, papel_db, permissoes
     assert resultado.nome == papel_db.nome
     assert resultado.descricao == papel_db.descricao
     assert resultado.permissoes == permissoes_db
+
+
+def test_buscar_permissoes_id_banco(rbac_repository, permissoes_db):
+    ids = [perm.id for perm in permissoes_db]
+    resultado = rbac_repository.buscar_permissoes_id(ids)
+
+    assert resultado == permissoes_db
+
+
+def test_buscar_permissoes_com_nenhum_id(rbac_repository):
+    resultado = rbac_repository.buscar_permissoes_id([])
+
+    assert resultado == []
+
+
+def test_editar_papel_banco(rbac_repository, papel_db, permissoes_db):
+    papel_db.nome = 'novo nome'
+    papel_db.descricao = 'nova descricao'
+    papel_db.permissoes = permissoes_db
+    resultado = rbac_repository.editar_papel(papel_db)
+
+    assert resultado.nome == 'novo nome'
+    assert resultado.descricao == 'nova descricao'
+    assert resultado.permissoes == permissoes_db
+
+
+def test_detelar_papel_banco(rbac_repository, papel_db):
+
+    rbac_repository.deletar_papel(papel_db)
+    resultado = rbac_repository.listar_papeis()
+
+    assert papel_db not in resultado
+    assert resultado == []

@@ -30,7 +30,8 @@ def permissoes():
         Permissao(codigo=permissao.value, descricao=permissao.descricao)
         for permissao in PermissaoCodigo
     ]
-
+    for i, perm in enumerate(permissoes, start=1):
+        perm.id = i
     return permissoes
 
 

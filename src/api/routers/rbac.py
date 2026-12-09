@@ -5,7 +5,13 @@ from pydantic import PositiveInt
 
 from src.api.dependencies.seguranca import solicitar_permissao
 from src.api.dependencies.services import RbacServiceDep
-from src.api.schemas.rbac import PapelCriar, PapelDetalhes, PapelResponse
+from src.api.schemas.common import Mensagem
+from src.api.schemas.rbac import (
+    PapelAtualizarInfo,
+    PapelCriar,
+    PapelDetalhes,
+    PapelResponse,
+)
 from src.enums import PermissaoCodigo
 from src.models import Papel
 
@@ -13,7 +19,7 @@ router = APIRouter(prefix='/rbac', tags=['Papeis-e-Permissoes'])
 
 
 @router.post(
-    '/criar/papel',
+    '/papeis',
     response_model=PapelResponse,
     status_code=HTTPStatus.CREATED,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_GERENCIAR))],
@@ -31,25 +37,97 @@ def criar_papel(papel: PapelCriar, service: RbacServiceDep) -> Papel:
 
 
 @router.get(
-    '/papel/listar',
+    '/papeis',
     response_model=list[PapelResponse],
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_LISTAR.value))],
 )
-def listar_papeis(service: RbacServiceDep):
+def listar_papeis(service: RbacServiceDep) -> list[Papel]:
     papeis = service.listar_papeis()
     return papeis
 
 
 @router.get(
-    '/papel/buscar/{papel_id}',
+    '/papeis/{papel_id}',
     response_model=PapelDetalhes,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_VISUALIZAR.value))],
 )
-def buscar_papel(papel_id: PositiveInt, service: RbacServiceDep):
+def buscar_papel(papel_id: PositiveInt, service: RbacServiceDep) -> Papel:
     try:
         papel = service.buscar_papel_detalhes(papel_id)
         return papel
     except LookupError as erro:
         raise HTTPException(
             status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
+        ) from erro
+
+
+@router.delete(
+    '/papeis/{papel_id}',
+    response_model=Mensagem,
+    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_GERENCIAR.value))],
+)
+def deletar_papel(papel_id: PositiveInt, service: RbacServiceDep) -> dict[str, str]:
+    try:
+        service.deletar_papel(papel_id)
+        return {'mensagem': 'Papel deletado com sucesso!'}
+    except LookupError as erro:
+        raise HTTPException(
+            status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
+        ) from erro
+    except PermissionError as erro:
+        raise HTTPException(
+            status_code=HTTPStatus.FORBIDDEN, detail=str(erro)
+        ) from erro
+
+
+@router.patch(
+    '/papeis/{papel_id}/permissoes',
+    response_model=Mensagem,
+    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_GERENCIAR.value))],
+)
+def editar_permissoes(
+    papel_id: PositiveInt, ids: list[PositiveInt], service: RbacServiceDep
+) -> dict[str, str]:
+    try:
+        papel = service.editar_permissoes(papel_id, permissoes_ids=ids)
+
+        return {'mensagem': f'Permissoes de {papel.nome} alterada com sucesso.'}
+    except ValueError as erro:
+        raise HTTPException(
+            status_code=HTTPStatus.UNPROCESSABLE_CONTENT, detail=str(erro)
+        ) from erro
+    except LookupError as erro:
+        raise HTTPException(
+            status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
+        ) from erro
+    except PermissionError as erro:
+        raise HTTPException(
+            status_code=HTTPStatus.FORBIDDEN, detail=str(erro)
+        ) from erro
+
+
+@router.patch(
+    '/papeis/{papel_id}',
+    response_model=PapelResponse,
+    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_GERENCIAR.value))],
+)
+def editar_informacoes(
+    papel_id: PositiveInt, dados: PapelAtualizarInfo, service: RbacServiceDep
+) -> Papel:
+    try:
+        papel = service.editar_info_papel(
+            papel_id, nome=dados.nome, descricao=dados.descricao
+        )
+        return papel
+    except ValueError as erro:
+        raise HTTPException(
+            status_code=HTTPStatus.UNPROCESSABLE_CONTENT, detail=str(erro)
+        ) from erro
+    except LookupError as erro:
+        raise HTTPException(
+            status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
+        ) from erro
+    except PermissionError as erro:
+        raise HTTPException(
+            status_code=HTTPStatus.FORBIDDEN, detail=str(erro)
         ) from erro

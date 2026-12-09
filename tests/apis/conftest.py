@@ -44,7 +44,7 @@ def settings():
 
 
 @pytest.fixture
-def papel_admin(session):
+def permissoes(session):
     permissoes = [
         Permissao(
             codigo=permissao.value,
@@ -52,12 +52,30 @@ def papel_admin(session):
         )
         for permissao in PermissaoCodigo
     ]
+    session.add_all(permissoes)
+    session.commit()
+
+    return permissoes
+
+
+@pytest.fixture
+def papel_admin(session, permissoes):
     admin = Papel(nome='Admin', permissoes=permissoes)
     session.add(admin)
     session.commit()
     session.refresh(admin)
 
     return admin
+
+
+@pytest.fixture
+def papel_gerente(session, permissoes):
+    gerente = Papel(nome='Gerente', permissoes=permissoes)
+    session.add(gerente)
+    session.commit()
+    session.refresh(gerente)
+
+    return gerente
 
 
 @pytest.fixture

@@ -6,8 +6,13 @@ from src.api.schemas.types import NomeFormatar
 # Entrada
 class PapelCriar(BaseModel):
     nome: NomeFormatar = Field(examples=['Estoquista'])
-    descricao: str = Field(min_length=4)
+    descricao: str | None = Field(min_length=4, default=None)
     codigos_permissoes: list[str] | None
+
+
+class PapelAtualizarInfo(BaseModel):
+    nome: NomeFormatar | None = Field(examples=['Estoquista'], default=None)
+    descricao: str | None = Field(min_length=4, default=None)
 
 
 # Saida/Resposta
