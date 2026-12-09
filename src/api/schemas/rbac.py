@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PositiveInt
 
 from src.api.schemas.types import NomeFormatar
 
@@ -13,6 +13,10 @@ class PapelCriar(BaseModel):
 class PapelAtualizarInfo(BaseModel):
     nome: NomeFormatar | None = Field(examples=['Estoquista'], default=None)
     descricao: str | None = Field(min_length=4, default=None)
+
+
+class EditarPermissoes(BaseModel):
+    permissoes_ids: list[PositiveInt]
 
 
 # Saida/Resposta

@@ -117,9 +117,9 @@ def test_deletar_papel_service_retornar_erro(
 
 
 def test_editar_permissoes_api(client_api, token_admin, papel_gerente):
-    response = client_api.patch(
+    response = client_api.put(
         f'/rbac/papeis/{papel_gerente.id}/permissoes',
-        json=[],
+        json={'permissoes_ids': []},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
@@ -142,9 +142,9 @@ def test_editar_permissoes_service_retornar_erro(
 ):
     mock_rbac_service_api.editar_permissoes.side_effect = erro(mensagem)
 
-    response = client_api.patch(
+    response = client_api.put(
         '/rbac/papeis/9/permissoes',
-        json=[],
+        json={'permissoes_ids': []},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
     assert response.status_code == status

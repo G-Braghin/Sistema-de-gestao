@@ -7,6 +7,7 @@ from src.api.dependencies.seguranca import solicitar_permissao
 from src.api.dependencies.services import RbacServiceDep
 from src.api.schemas.common import Mensagem
 from src.api.schemas.rbac import (
+    EditarPermissoes,
     PapelAtualizarInfo,
     PapelCriar,
     PapelDetalhes,
@@ -80,16 +81,16 @@ def deletar_papel(papel_id: PositiveInt, service: RbacServiceDep) -> dict[str, s
         ) from erro
 
 
-@router.patch(
+@router.put(
     '/papeis/{papel_id}/permissoes',
     response_model=Mensagem,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_GERENCIAR.value))],
 )
 def editar_permissoes(
-    papel_id: PositiveInt, ids: list[PositiveInt], service: RbacServiceDep
+    papel_id: PositiveInt, dados: EditarPermissoes, service: RbacServiceDep
 ) -> dict[str, str]:
     try:
-        papel = service.editar_permissoes(papel_id, permissoes_ids=ids)
+        papel = service.editar_permissoes(papel_id, permissoes_ids=dados.permissoes_ids)
 
         return {'mensagem': f'Permissoes de {papel.nome} alterada com sucesso.'}
     except ValueError as erro:
