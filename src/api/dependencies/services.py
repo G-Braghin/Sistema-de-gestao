@@ -35,9 +35,10 @@ AutenticacaoServiceDep = Annotated[
 def get_usuario_service(
     repository: UsuarioRepositoryDep,
     auth: AutenticacaoServiceDep,
+    rbac_repo: RbacRepositoryDep,
 ):
 
-    return UsuarioService(repository, auth)
+    return UsuarioService(repository, auth, rbac_repo)
 
 
 UsuarioServiceDep = Annotated[

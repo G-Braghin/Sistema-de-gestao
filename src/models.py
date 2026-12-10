@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Column, ForeignKey, Numeric, Table, func
+from sqlalchemy import CheckConstraint, Column, ForeignKey, Numeric, Table, func
 from sqlalchemy.orm import (
     DeclarativeBase,
     Mapped,
@@ -65,8 +65,15 @@ class Usuario(Base):
 class Papel(Base):
     __tablename__ = 'papeis'
 
+    __table_args__ = (
+        CheckConstraint(
+            'nivel >=1 AND nivel <=100', name='check_papeis_nivel_intervalo'
+        ),
+    )
+
     id: Mapped[int] = mapped_column(primary_key=True, init=False)
     nome: Mapped[str] = mapped_column(unique=True)
+    nivel: Mapped[int] = mapped_column(default=1)
     descricao: Mapped[str | None] = mapped_column(default=None)
     protegido: Mapped[bool] = mapped_column(default=False)
 

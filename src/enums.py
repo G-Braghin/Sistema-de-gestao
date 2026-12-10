@@ -41,6 +41,7 @@ class PermissaoCodigo(StrEnum):
         'papel:visualizar',
         'Permite ver as permissoes de papeis do sistema',
     )
+    PAPEL_ATRIBUIR = 'papel:atribuir', 'Permite editar papeis de usuarios'
     # Permissao de admin
     PAPEL_GERENCIAR = 'papel:gerenciar', 'Gerenciar papeis e suas permissoes', True
 

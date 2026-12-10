@@ -29,7 +29,7 @@ class UsuarioRepository:
         self.session.flush()
         return usuario
 
-    def atualizar(self, usuario: Usuario) -> Usuario | None:
+    def atualizar(self, usuario: Usuario) -> Usuario:
         """Metodo para atualizar informacoes de usuario."""
         self.session.add(usuario)
 

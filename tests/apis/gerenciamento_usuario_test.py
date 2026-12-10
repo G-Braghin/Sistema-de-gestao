@@ -1,11 +1,13 @@
 from http import HTTPStatus
 
+import pytest
 
-def test_cadastrar_usuario_api(client_api, token_admin):
-    cadastro = {'nome': 'Bob', 'senha': 'senha'}
+
+def test_cadastrar_usuario_api(client_api, token_admin, papel_gerente):
+    cadastro = {'nome': 'Bob', 'senha': 'senha', 'papeis_ids': [papel_gerente.id]}
 
     response = client_api.post(
-        '/usuarios/cadastro',
+        '/usuarios/',
         json=cadastro,
         headers={'Authorization': f'Bearer {token_admin}'},
     )
@@ -15,14 +17,20 @@ def test_cadastrar_usuario_api(client_api, token_admin):
 
     assert dados['id'] is not None
     assert dados['nome'] == 'Bob'
-    assert dados['papeis'] == []
+    assert dados['papeis'] == [
+        {
+            'id': papel_gerente.id,
+            'nome': papel_gerente.nome,
+            'descricao': papel_gerente.descricao,
+        }
+    ]
     assert dados['ativo'] is True
 
 
 def test_cadastrar_usuario_sem_permissao_retorna_403(client_api, token_funcionario):
     response = client_api.post(
-        '/usuarios/cadastro',
-        json={'nome': 'Bob', 'senha': 'senha'},
+        '/usuarios/',
+        json={'nome': 'Bob', 'senha': 'senha', 'papeis_ids': []},
         headers={'Authorization': f'Bearer {token_funcionario}'},
     )
 
@@ -33,7 +41,7 @@ def test_cadastrar_usuario_sem_permissao_retorna_403(client_api, token_funcionar
 def test_listar_usuarios_retorna_lista_api(client_api, funcionario, token_admin):
 
     response = client_api.get(
-        '/usuarios/listar', headers={'Authorization': f'Bearer {token_admin}'}
+        '/usuarios/', headers={'Authorization': f'Bearer {token_admin}'}
     )
 
     assert response.status_code == HTTPStatus.OK
@@ -42,7 +50,7 @@ def test_listar_usuarios_retorna_lista_api(client_api, funcionario, token_admin)
         'nome': funcionario.nome,
         'ativo': funcionario.ativo,
         'papeis': [
-            {'nome': papel.nome, 'descricao': papel.descricao}
+            {'id': papel.id, 'nome': papel.nome, 'descricao': papel.descricao}
             for papel in funcionario.papeis
         ],
     }
@@ -52,7 +60,7 @@ def test_funcionario_listar_usuarios_sem_permissao_retorna_403(
     client_api, token_funcionario
 ):
     response = client_api.get(
-        '/usuarios/listar', headers={'Authorization': f'Bearer {token_funcionario}'}
+        '/usuarios/', headers={'Authorization': f'Bearer {token_funcionario}'}
     )
 
     assert response.status_code == HTTPStatus.FORBIDDEN
@@ -63,7 +71,7 @@ def test_atualizar_status_usuario_ativo_para_inativo_api(
     client_api, token_admin, funcionario
 ):
     response = client_api.patch(
-        f'usuarios/{funcionario.id}/atualizar-status',
+        f'/usuarios/{funcionario.id}/status',
         json={'ativo': False},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
@@ -78,7 +86,7 @@ def test_atualizar_status_usuario_inativo_para_ativo_api(
     client_api, token_admin, funcionario_inativo
 ):
     response = client_api.patch(
-        f'usuarios/{funcionario_inativo.id}/atualizar-status',
+        f'/usuarios/{funcionario_inativo.id}/status',
         json={'ativo': True},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
@@ -96,7 +104,7 @@ def test_atualizar_status_retorna_422_se_service_retornar_value_error(
         'Usuario ja esta ativo.'
     )
     response = client_api.patch(
-        'usuarios/1/atualizar-status',
+        '/usuarios/1/status',
         json={'ativo': True},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
@@ -112,7 +120,7 @@ def test_atualizar_status_retorna_404_se_service_retornar_lookup_eroor(
         'Usuario nao encontrado.'
     )
     response = client_api.patch(
-        'usuarios/1/atualizar-status',
+        '/usuarios/1/status',
         json={'ativo': True},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
@@ -124,7 +132,7 @@ def test_atualizar_status_retorna_404_se_service_retornar_lookup_eroor(
 def test_atualizar_status_sem_permissao_retorna_403(client_api, token_funcionario):
 
     response = client_api.patch(
-        'usuarios/1/atualizar-status',
+        '/usuarios/1/status',
         json={'ativo': True},
         headers={'Authorization': f'Bearer {token_funcionario}'},
     )
@@ -136,7 +144,7 @@ def test_atualizar_status_sem_permissao_retorna_403(client_api, token_funcionari
 def test_resetar_senha_de_funcionario_api(client_api, funcionario, token_admin):
 
     response = client_api.patch(
-        f'/usuarios/{funcionario.id}/resetar-senha',
+        f'/usuarios/{funcionario.id}/senha',
         json={'nova_senha': 'nova_senha'},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
@@ -153,7 +161,7 @@ def test_resetar_senha_retorna_404_se_service_retornar_lookup_error(
         'ID nao encontrado.'
     )
     response = client_api.patch(
-        '/usuarios/999999/resetar-senha',
+        '/usuarios/999999/senha',
         json={'nova_senha': 'nova_senha'},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
@@ -164,10 +172,49 @@ def test_resetar_senha_retorna_404_se_service_retornar_lookup_error(
 
 def test_resetar_senha_sem_permissao_retorna_403(client_api, token_funcionario):
     response = client_api.patch(
-        '/usuarios/1/resetar-senha',
+        '/usuarios/1/senha',
         json={'nova_senha': 'nova_senha'},
         headers={'Authorization': f'Bearer {token_funcionario}'},
     )
 
     assert response.status_code == HTTPStatus.FORBIDDEN
     assert response.json() == {'detail': 'Operacao nao permitida.'}
+
+
+def test_atribuir_papeis_api(client_api, token_admin, funcionario, papel_gerente):
+    response = client_api.put(
+        f'/usuarios/{funcionario.id}/papeis',
+        json={'papeis_ids': [papel_gerente.id]},
+        headers={'Authorization': f'Bearer {token_admin}'},
+    )
+    assert response.status_code == HTTPStatus.OK
+    assert response.json() == {
+        'mensagem': f'Papel atribuido a {funcionario.nome} com sucesso.'
+    }
+
+
+@pytest.mark.parametrize(
+    ('erro', 'mensagem', 'status'),
+    [
+        (ValueError, 'Papeis enviados duplicados.', HTTPStatus.UNPROCESSABLE_CONTENT),
+        (LookupError, 'Um ou mais papeis nao encontrados.', HTTPStatus.NOT_FOUND),
+        (
+            PermissionError,
+            'Sem permissao para alterar papeis deste usuario',
+            HTTPStatus.FORBIDDEN,
+        ),
+    ],
+)
+def test_atribuir_papeis_service_retorna_erro(
+    client_api, mock_usuario_service_api, token_admin, erro, mensagem, status
+):
+
+    mock_usuario_service_api.atribuir_papel.side_effect = erro(mensagem)
+    lista_ids = [1, 1]
+    response = client_api.put(
+        '/usuarios/2/papeis',
+        json={'papeis_ids': lista_ids},
+        headers={'Authorization': f'Bearer {token_admin}'},
+    )
+
+    assert response.status_code == status

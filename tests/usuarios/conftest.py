@@ -3,6 +3,7 @@ import pytest
 from pytest_mock import MockerFixture
 
 from src.models import Usuario
+from src.repositories.rbac import RbacRepository
 from src.repositories.usuario import UsuarioRepository
 from src.services.autenticacao import AutenticacaoService
 from src.services.usuario import UsuarioService
@@ -24,8 +25,8 @@ def user_repository(session):
 
 
 @pytest.fixture
-def user_service(user_repository_mock, user_auth_mock):
-    return UsuarioService(user_repository_mock, user_auth_mock)
+def user_service(user_repository_mock, user_auth_mock, mock_rbac_repo):
+    return UsuarioService(user_repository_mock, user_auth_mock, mock_rbac_repo)
 
 
 @pytest.fixture
@@ -41,6 +42,11 @@ def user_repository_mock(mocker: MockerFixture):
 @pytest.fixture
 def user_auth_mock(mocker: MockerFixture):
     return mocker.MagicMock(spec=AutenticacaoService)
+
+
+@pytest.fixture
+def mock_rbac_repo(mocker: MockerFixture):
+    return mocker.MagicMock(spec=RbacRepository)
 
 
 def usuario_criar(**kwargs):

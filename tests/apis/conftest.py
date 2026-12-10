@@ -60,7 +60,7 @@ def permissoes(session):
 
 @pytest.fixture
 def papel_admin(session, permissoes):
-    admin = Papel(nome='Admin', permissoes=permissoes)
+    admin = Papel(nome='Admin', permissoes=permissoes, nivel=100)
     session.add(admin)
     session.commit()
     session.refresh(admin)
@@ -70,7 +70,7 @@ def papel_admin(session, permissoes):
 
 @pytest.fixture
 def papel_gerente(session, permissoes):
-    gerente = Papel(nome='Gerente', permissoes=permissoes)
+    gerente = Papel(nome='Gerente', permissoes=permissoes, nivel=50)
     session.add(gerente)
     session.commit()
     session.refresh(gerente)
@@ -100,7 +100,7 @@ def funcionario(session):
 
     usuario = UserFactory(
         senha=AutenticacaoService.gerar_senha_hash(senha_limpa),
-        papeis=[Papel(nome='Funcionario')],
+        papeis=[Papel(nome='Funcionario', nivel=10)],
     )
 
     session.add(usuario)

@@ -35,7 +35,6 @@ class RbacRepository:
         permissoes = self.session.scalars(
             select(Permissao).where(Permissao.id.in_(ids))
         )
-
         return list(permissoes)
 
     def criar_papel(self, papel: Papel) -> Papel:
@@ -62,6 +61,13 @@ class RbacRepository:
             .options(selectinload(Papel.permissoes))
         )
         return papel
+
+    def buscar_papeis_ids(self, ids: list[int]) -> list[Papel]:
+        """Metodo para buscar uma lista de papeis pelos IDs no banco"""
+        if not ids:
+            return []
+        papeis = self.session.scalars(select(Papel).where(Papel.id.in_(ids)))
+        return list(papeis)
 
     def editar_papel(self, papel: Papel) -> Papel:
         """Metodo para editar papel enviado ao banco."""

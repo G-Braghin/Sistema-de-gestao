@@ -125,3 +125,17 @@ def test_detelar_papel_banco(rbac_repository, papel_db):
 
     assert papel_db not in resultado
     assert resultado == []
+
+
+def test_buscar_papeis_por_ids(rbac_repository, papel_db):
+    resultado = rbac_repository.buscar_papeis_ids([papel_db.id])
+
+    assert papel_db in resultado
+    assert resultado[0] == papel_db
+    assert resultado[0].id == papel_db.id
+
+
+def test_buscar_papeis_por_ids_sem_id_retornar_listar_vazia(rbac_repository):
+    resultado = rbac_repository.buscar_papeis_ids([])
+
+    assert not resultado

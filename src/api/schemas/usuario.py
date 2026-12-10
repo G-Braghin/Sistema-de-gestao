@@ -1,5 +1,6 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PositiveInt
 
+from src.api.schemas.rbac import PapelResponse
 from src.api.schemas.types import NomeFormatar, SenhaValida
 
 
@@ -11,8 +12,8 @@ class Token(BaseModel):
 # Entrada
 class UsuarioCadastro(BaseModel):
     nome: NomeFormatar = Field(examples=['Bob'])
-    papeis: list[str] | None = Field(default=[])
     senha: SenhaValida
+    papeis_ids: list[PositiveInt] | None = Field(default=[])
 
 
 class AtualizarSenha(BaseModel):
@@ -29,17 +30,16 @@ class ResetarSenha(BaseModel):
 
 
 # Saida
-class PapelPublico(BaseModel):
-    nome: str
-    descricao: str | None
-
-
 class UsuarioPublico(BaseModel):
     id: int
     nome: str
-    papeis: list[PapelPublico]
+    papeis: list[PapelResponse]
     ativo: bool
 
 
 class UsuarioLista(BaseModel):
     usuarios: list[UsuarioPublico]
+
+
+class UsuarioAtualizarPapel(BaseModel):
+    papeis_ids: list[PositiveInt]

@@ -49,17 +49,32 @@ def session(engine):
         conn.close()
 
 
+@pytest.fixture
+def papel_gerente():
+    gerente = Papel(nome='Gerente', nivel=50)
+    gerente.id = 2
+    return gerente
+
+
+@pytest.fixture
+def papel_funcionario():
+    funcionario = Papel(nome='Funcionario', nivel=10)
+    funcionario.id = 3
+
+    return funcionario
+
+
 # Definindo fixture de usuario logado
 @pytest.fixture
-def user_funcionario():
-    user = UserFactory(papeis=[Papel(nome='Funcionario')])
-    user.id = 99
+def user_funcionario(papel_funcionario):
+    user = UserFactory(papeis=[papel_funcionario])
+    user.id = 100
     return user
 
 
 @pytest.fixture
-def user_gerente():
-    user = UserFactory(papeis=[Papel(nome='Gerente')])
+def user_gerente(papel_gerente):
+    user = UserFactory(papeis=[papel_gerente])
     user.id = 99
     return user
 

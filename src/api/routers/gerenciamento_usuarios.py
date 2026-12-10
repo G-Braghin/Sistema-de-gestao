@@ -10,6 +10,7 @@ from src.api.schemas.common import AtualizarStatus, Mensagem
 from src.api.schemas.usuario import (
     FiltroListarUsuario,
     ResetarSenha,
+    UsuarioAtualizarPapel,
     UsuarioCadastro,
     UsuarioLista,
     UsuarioPublico,
@@ -21,23 +22,27 @@ router = APIRouter(prefix='/usuarios', tags=['Gerenciamento-Usuario'])
 
 
 @router.post(
-    '/cadastro',
+    '/',
     response_model=UsuarioPublico,
     status_code=HTTPStatus.CREATED,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.USUARIO_CRIAR.value))],
 )
 def cadastrar_usuario(
+    usuario_logado: UsuarioLogado,
     dados_cadastro: UsuarioCadastro,
     service: UsuarioServiceDep,
 ) -> Usuario:
-    dados_dict = dados_cadastro.model_dump()
-    usuario_db = Usuario(**dados_dict)
-    novo_usuario = service.cadastrar_usuario(usuario_db)
+    novo_usuario = service.cadastrar_usuario(
+        usuario_logado,
+        dados_cadastro.nome,
+        dados_cadastro.senha,
+        dados_cadastro.papeis_ids,
+    )
     return novo_usuario
 
 
 @router.get(
-    '/listar',
+    '/',
     response_model=UsuarioLista,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.USUARIO_LISTAR.value))],
 )
@@ -50,7 +55,7 @@ def listar_usuario(
 
 
 @router.patch(
-    '/{id_usuario}/atualizar-status',
+    '/{id_usuario}/status',
     response_model=Mensagem,
     dependencies=[
         Depends(solicitar_permissao(PermissaoCodigo.USUARIO_ALTERAR_STATUS.value))
@@ -82,20 +87,49 @@ def atualizar_status(
 
 
 @router.patch(
-    '/{id_usuario}/resetar-senha',
+    '/{id_usuario}/senha',
     response_model=Mensagem,
     dependencies=[
         Depends(solicitar_permissao(PermissaoCodigo.USUARIO_RESETAR_SENHA.value))
     ],
 )
 def resetar_senha(
+    usuario_logado: UsuarioLogado,
     id_usuario: PositiveInt,
     dados: ResetarSenha,
     service: UsuarioServiceDep,
 ) -> dict[str, str]:
     try:
-        usuario = service.resetar_senha(id_usuario, dados.nova_senha)
+        usuario = service.resetar_senha(usuario_logado, id_usuario, dados.nova_senha)
         return {'mensagem': f'Senha de {usuario.nome} redefinida com sucesso.'}
+    except LookupError as erro:
+        raise HTTPException(
+            status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
+        ) from erro
+    except PermissionError as erro:
+        raise HTTPException(
+            status_code=HTTPStatus.FORBIDDEN, detail=str(erro)
+        ) from erro
+
+
+@router.put(
+    '/{id_usuario}/papeis',
+    response_model=Mensagem,
+    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_ATRIBUIR.value))],
+)
+def atribuir_papeis(
+    usuario_logado: UsuarioLogado,
+    id_usuario: PositiveInt,
+    dados: UsuarioAtualizarPapel,
+    service: UsuarioServiceDep,
+) -> dict[str, str]:
+    try:
+        usuario = service.atribuir_papel(usuario_logado, id_usuario, dados.papeis_ids)
+        return {'mensagem': f'Papel atribuido a {usuario.nome} com sucesso.'}
+    except ValueError as erro:
+        raise HTTPException(
+            status_code=HTTPStatus.UNPROCESSABLE_CONTENT, detail=str(erro)
+        ) from erro
     except LookupError as erro:
         raise HTTPException(
             status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
