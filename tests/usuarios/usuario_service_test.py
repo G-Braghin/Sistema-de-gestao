@@ -8,6 +8,7 @@ def test_cadastrar_usuario_service(
     user_repository_mock,
     user_auth_mock,
     mock_rbac_repo,
+    mock_hierarquia,
     user_funcionario,
     user_gerente,
     papel_funcionario,
@@ -26,12 +27,16 @@ def test_cadastrar_usuario_service(
     assert resultado.senha == 'senha-hash'
     assert resultado.papeis == [papel_funcionario]
     user_repository_mock.criar.assert_called_once()
+    mock_hierarquia.verificar_atribuicao_papeis.assert_called_once_with(
+        user_gerente, [papel_funcionario]
+    )
 
 
 def test_resetar_senha_de_funcionario(
     user_service,
     user_auth_mock,
     user_repository_mock,
+    mock_hierarquia,
     user_gerente,
     user_funcionario,
 ):
@@ -48,6 +53,9 @@ def test_resetar_senha_de_funcionario(
     assert user_funcionario.senha == hash_fake
     user_auth_mock.gerar_senha_hash.assert_called_once_with('nova-senha')
     user_repository_mock.atualizar.assert_called_once_with(user_funcionario)
+    mock_hierarquia.verificar_hierarquia_usuario.assert_called_once_with(
+        usuario_logado=user_gerente, usuario_alvo=user_funcionario
+    )
 
 
 @pytest.mark.parametrize(
@@ -57,6 +65,7 @@ def test_resetar_senha_de_funcionario(
 def test_atualizar_status_usuario(
     user_service,
     user_repository_mock,
+    mock_hierarquia,
     user_gerente,
     usuario,
     status_inicial,
@@ -71,6 +80,9 @@ def test_atualizar_status_usuario(
     assert resultado is usuario
     assert resultado.ativo is status_final
     user_repository_mock.atualizar.assert_called_once_with(usuario)
+    mock_hierarquia.verificar_hierarquia_usuario.assert_called_once_with(
+        usuario_logado=user_gerente, usuario_alvo=usuario
+    )
 
 
 @pytest.mark.parametrize(
@@ -190,6 +202,7 @@ def test_atribuir_papel(
     user_service,
     user_repository_mock,
     mock_rbac_repo,
+    mock_hierarquia,
     user_gerente,
     usuario,
     papel_funcionario,
@@ -206,6 +219,12 @@ def test_atribuir_papel(
 
     assert resultado.papeis == [papel_funcionario]
     assert resultado.id == usuario.id
+    mock_hierarquia.verificar_hierarquia_usuario.assert_called_once_with(
+        user_gerente, usuario
+    )
+    mock_hierarquia.verificar_atribuicao_papeis.assert_called_once_with(
+        user_gerente, [papel_funcionario]
+    )
 
 
 def test_verificar_usuario_nao_encontrado(user_service):
@@ -226,55 +245,16 @@ def test_verificar_usuario_tenta_alterar_propria_conta(user_service, usuario):
         user_service._verificar_usuario(usuario_alvo=usuario, usuario_logado=usuario)
 
 
-def test_buscar_e_validar_papeis_duplicatos(
-    user_service, papel_funcionario, papel_gerente, usuario
-):
+def test_buscar_papeis_duplicatos(user_service, papel_funcionario, papel_gerente):
     papeis_ids = [papel_funcionario.id, papel_funcionario.id, papel_gerente.id]
     with pytest.raises(ValueError, match='Existem papeis duplicados.'):
-        user_service._buscar_e_validar_papeis(papeis_ids, usuario, None)
+        user_service._buscar_papeis(papeis_ids)
 
 
-def test_buscar_e_validar_papeis_nao_encontrados(user_service, usuario, mock_rbac_repo):
+def test_buscar_papeis_nao_encontrados(user_service, mock_rbac_repo):
     papeis_ids = [9]
     mock_rbac_repo.buscar_papeis_ids.return_value = []
     with pytest.raises(
         LookupError, match='Um ou mais papeis informados nao foram encontrados.'
     ):
-        user_service._buscar_e_validar_papeis(papeis_ids, usuario, None)
-
-
-def test_verificar_papeis_usuario_logado_sem_papel(
-    user_service, usuario, papel_funcionario
-):
-    usuario_logado = usuario
-    papeis = [papel_funcionario]
-    usuario_alvo = None
-    with pytest.raises(
-        PermissionError, match='Usuario logado nao possui papeis atribuidos.'
-    ):
-        user_service._verificar_papeis(usuario_logado, papeis, usuario_alvo)
-
-
-def test_verificar_papeis_usuario_logado_nivel_menor_que_alvo(
-    user_service, user_gerente, user_funcionario, papel_funcionario
-):
-    usuario_logado = user_funcionario
-    papeis = [papel_funcionario]
-    usuario_alvo = user_gerente
-    with pytest.raises(
-        PermissionError, match='Sem permissao para alterar papeis deste usuario'
-    ):
-        user_service._verificar_papeis(usuario_logado, papeis, usuario_alvo)
-
-
-def test_verificar_papeis_atribuir_papel_maior_que_o_proprio(
-    user_service, user_gerente, papel_gerente
-):
-    usuario_logado = user_gerente
-    papeis = [papel_gerente]
-    usuario_alvo = None
-    with pytest.raises(
-        PermissionError,
-        match='Voce nao pode atribuir um papel de nivel igual ou superior ao seu.',
-    ):
-        user_service._verificar_papeis(usuario_logado, papeis, usuario_alvo)
+        user_service._buscar_papeis(papeis_ids)

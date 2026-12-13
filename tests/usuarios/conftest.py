@@ -6,6 +6,7 @@ from src.models import Usuario
 from src.repositories.rbac import RbacRepository
 from src.repositories.usuario import UsuarioRepository
 from src.services.autenticacao import AutenticacaoService
+from src.services.hierarquia import HierarquiaService
 from src.services.usuario import UsuarioService
 
 
@@ -25,8 +26,10 @@ def user_repository(session):
 
 
 @pytest.fixture
-def user_service(user_repository_mock, user_auth_mock, mock_rbac_repo):
-    return UsuarioService(user_repository_mock, user_auth_mock, mock_rbac_repo)
+def user_service(user_repository_mock, user_auth_mock, mock_rbac_repo, mock_hierarquia):
+    return UsuarioService(
+        user_repository_mock, user_auth_mock, mock_rbac_repo, mock_hierarquia
+    )
 
 
 @pytest.fixture
@@ -47,6 +50,11 @@ def user_auth_mock(mocker: MockerFixture):
 @pytest.fixture
 def mock_rbac_repo(mocker: MockerFixture):
     return mocker.MagicMock(spec=RbacRepository)
+
+
+@pytest.fixture
+def mock_hierarquia(mocker: MockerFixture):
+    return mocker.MagicMock(spec=HierarquiaService)
 
 
 def usuario_criar(**kwargs):

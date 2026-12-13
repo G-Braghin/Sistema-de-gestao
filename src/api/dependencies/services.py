@@ -13,6 +13,7 @@ from src.api.dependencies.repositories import (
 from src.services.autenticacao import AutenticacaoService
 from src.services.cliente import ClienteService
 from src.services.estoque import EstoqueService
+from src.services.hierarquia import HierarquiaService
 from src.services.produto import ProdutoService
 from src.services.rbac import RbacService
 from src.services.usuario import UsuarioService
@@ -32,13 +33,24 @@ AutenticacaoServiceDep = Annotated[
 ]
 
 
+def get_hierarquia_service():
+    return HierarquiaService()
+
+
+HierarquiaServiceDep = Annotated[
+    HierarquiaService,
+    Depends(get_hierarquia_service),
+]
+
+
 def get_usuario_service(
     repository: UsuarioRepositoryDep,
     auth: AutenticacaoServiceDep,
     rbac_repo: RbacRepositoryDep,
+    hierarquia: HierarquiaServiceDep,
 ):
 
-    return UsuarioService(repository, auth, rbac_repo)
+    return UsuarioService(repository, auth, rbac_repo, hierarquia)
 
 
 UsuarioServiceDep = Annotated[

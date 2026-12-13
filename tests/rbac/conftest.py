@@ -4,6 +4,7 @@ from pytest_mock import MockerFixture
 from src.enums import PermissaoCodigo
 from src.models import Papel, Permissao
 from src.repositories.rbac import RbacRepository
+from src.services.hierarquia import HierarquiaService
 from src.services.rbac import RbacService
 
 
@@ -56,3 +57,8 @@ def mock_rbac_repo(mocker: MockerFixture):
 @pytest.fixture
 def rbac_service(mock_rbac_repo):
     return RbacService(mock_rbac_repo)
+
+
+@pytest.fixture
+def hierarquia_service():
+    return HierarquiaService()
