@@ -38,7 +38,7 @@ def permissoes():
 
 @pytest.fixture
 def papel():
-    papel = Papel(nome='Funcionario')
+    papel = Papel(nome='Funcionario', nivel=10)
     papel.id = 1
 
     return papel
@@ -55,10 +55,15 @@ def mock_rbac_repo(mocker: MockerFixture):
 
 
 @pytest.fixture
-def rbac_service(mock_rbac_repo):
-    return RbacService(mock_rbac_repo)
+def rbac_service(mock_rbac_repo, mock_hierarquia):
+    return RbacService(mock_rbac_repo, mock_hierarquia)
 
 
 @pytest.fixture
 def hierarquia_service():
     return HierarquiaService()
+
+
+@pytest.fixture
+def mock_hierarquia(mocker: MockerFixture):
+    return mocker.MagicMock(spec=HierarquiaService)

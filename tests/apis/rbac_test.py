@@ -9,7 +9,8 @@ def test_criar_papel_api(client_api, token_admin):
         json={
             'nome': 'funcionario   ',
             'descricao': 'Uma descricao',
-            'codigos_permissoes': [],
+            'permissoes_ids': [],
+            'nivel': 10,
         },
         headers={'Authorization': f'Bearer {token_admin}'},
     )
@@ -18,25 +19,34 @@ def test_criar_papel_api(client_api, token_admin):
     assert response.json()['id'] is not None
     assert response.json()['nome'] == 'Funcionario'
     assert response.json()['descricao'] == 'Uma descricao'
+    assert response.json()['nivel'] == 10
 
 
+@pytest.mark.parametrize(
+    ('erro', 'mensagem', 'status'),
+    [
+        (ValueError, 'Papel ja existe.', HTTPStatus.UNPROCESSABLE_CONTENT),
+        (PermissionError, 'Sem permissao...', HTTPStatus.FORBIDDEN),
+    ],
+)
 def test_criar_papel_retorna_422_se_service_retorna_value_error(
-    client_api, mock_rbac_service_api, token_admin
+    client_api, mock_rbac_service_api, token_admin, erro, mensagem, status
 ):
-    mock_rbac_service_api.criar_papel.side_effect = ValueError('Papel ja existe')
+    mock_rbac_service_api.criar_papel.side_effect = erro(mensagem)
 
     response = client_api.post(
         '/rbac/papeis',
         json={
             'nome': 'funcionario',
             'descricao': 'Uma descricao',
-            'codigos_permissoes': [],
+            'permissoes_ids': [],
+            'nivel': 10,
         },
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
-    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
-    assert response.json() == {'detail': 'Papel ja existe'}
+    assert response.status_code == status
+    assert response.json() == {'detail': mensagem}
 
 
 def test_listar_papeis_api(client_api, token_admin, papel_admin):
@@ -50,6 +60,7 @@ def test_listar_papeis_api(client_api, token_admin, papel_admin):
         assert papel['id'] == papel_admin.id
         assert papel['nome'] == papel_admin.nome
         assert papel['descricao'] == papel_admin.descricao
+        assert papel['nivel'] == papel_admin.nivel
 
 
 def test_buscar_papel_detalhes_api(client_api, token_admin, papel_admin):
@@ -61,6 +72,7 @@ def test_buscar_papel_detalhes_api(client_api, token_admin, papel_admin):
     assert response.status_code == HTTPStatus.OK
     assert response.json()['id'] == papel_admin.id
     assert response.json()['nome'] == papel_admin.nome
+    assert response.json()['nivel'] == papel_admin.nivel
     assert response.json()['permissoes'] == [
         {
             'id': perm.id,
@@ -154,7 +166,7 @@ def test_editar_permissoes_service_retornar_erro(
 def test_editar_info_papel_api(client_api, token_admin, papel_gerente):
     response = client_api.patch(
         f'/rbac/papeis/{papel_gerente.id}',
-        json={'nome': 'novo nome', 'descricao': 'nova descricao'},
+        json={'nome': 'novo nome', 'descricao': 'nova descricao', 'nivel': 20},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
@@ -163,6 +175,7 @@ def test_editar_info_papel_api(client_api, token_admin, papel_gerente):
         'id': papel_gerente.id,
         'nome': 'Novo Nome',
         'descricao': 'nova descricao',
+        'nivel': 20,
     }
 
 

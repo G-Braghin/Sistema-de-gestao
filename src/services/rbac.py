@@ -1,11 +1,13 @@
 from src.enums import PermissaoCodigo
-from src.models import Papel, Permissao
+from src.models import Papel, Permissao, Usuario
 from src.repositories.rbac import RbacRepository
+from src.services.hierarquia import HierarquiaService
 
 
 class RbacService:
-    def __init__(self, repository: RbacRepository):
+    def __init__(self, repository: RbacRepository, hierarquia: HierarquiaService):
         self.repository = repository
+        self.hierarquia = hierarquia
 
     def sincronizar_permissoes(self):
         permissoes_sistema = {perm.value: perm.descricao for perm in PermissaoCodigo}
@@ -55,20 +57,24 @@ class RbacService:
         return admin
 
     def criar_papel(
-        self, nome: str, descricao: str, codigos_permissoes: list[str]
+        self,
+        usuario_logado: Usuario,
+        nome: str,
+        descricao: str,
+        nivel: int,
+        permissoes_ids: list[int],
     ) -> Papel:
         if self.repository.buscar_papel_nome(nome):
             raise ValueError('Ja existe um papel com este nome.')
 
-        codigos = set(codigos_permissoes)
-        permissoes = self.repository.buscar_permissoes_codigos(codigos)
+        self.hierarquia.verificar_criacao_papel(usuario_logado, nivel)
 
-        codi_inavalido = sorted(codigos - {perm.codigo for perm in permissoes})
+        permissoes = self._buscar_verificar_permissoes(permissoes_ids)
+        self.hierarquia.verificar_permissoes_delegaveis(usuario_logado, permissoes)
 
-        if codi_inavalido:
-            raise ValueError(f'Permissoes inexistentes: {codi_inavalido}')
-
-        papel = Papel(nome=nome, descricao=descricao, permissoes=permissoes)
+        papel = Papel(
+            nome=nome, descricao=descricao, nivel=nivel, permissoes=permissoes
+        )
 
         return self.repository.criar_papel(papel)
 
@@ -77,48 +83,55 @@ class RbacService:
 
         return papeis
 
-    def buscar_papel_detalhes(self, papel_id) -> Papel:
+    def buscar_papel_detalhes(self, papel_id: int) -> Papel:
         papel = self.repository.buscar_papel_com_permissoes(papel_id)
         if papel is None:
             raise LookupError('Papel nao encontrado no banco.')
         return papel
 
-    def deletar_papel(self, papel_id: str):
-        papel = self.repository.buscar_papel_com_permissoes(papel_id)
-        self._verificar_papel(papel)
+    def deletar_papel(self, usuario_logado: Usuario, papel_id: int):
+        papel = self._buscar_e_verificar_papel(usuario_logado, papel_id)
 
         self.repository.deletar_papel(papel)
 
-    def editar_permissoes(self, papel_id: int, *, permissoes_ids: list[int]) -> Papel:
-        papel = self.repository.buscar_papel_com_permissoes(papel_id)
-        self._verificar_papel(papel)
-        if len(permissoes_ids) != len(set(permissoes_ids)):
-            raise ValueError('Existem permissoes duplicadas.')
+    def editar_permissoes(
+        self,
+        usuario_logado: Usuario,
+        papel_id: int,
+        *,
+        permissoes_ids: list[int],
+    ) -> Papel:
+        papel = self._buscar_e_verificar_papel(usuario_logado, papel_id)
 
-        permissoes = self.repository.buscar_permissoes_id(permissoes_ids)
+        permissoes = self._buscar_verificar_permissoes(permissoes_ids)
+        self.hierarquia.verificar_permissoes_delegaveis(usuario_logado, permissoes)
 
-        if len(permissoes) != len(set(permissoes_ids)):
-            raise LookupError('Uma ou mais permissoes nao foram encontradas.')
         papel.permissoes = permissoes
         return self.repository.editar_papel(papel)
 
     def editar_info_papel(
         self,
+        usuario_logado: Usuario,
         papel_id: int,
         *,
         nome: str | None = None,
         descricao: str | None = None,
+        nivel: int | None = None,
     ) -> Papel:
-        if nome is None and descricao is None:
+        if nome is None and descricao is None and nivel is None:
             raise ValueError('Informe ao menos um campo para editar')
 
-        papel = self.repository.buscar_papel_com_permissoes(papel_id)
-        self._verificar_papel(papel)
+        papel = self._buscar_e_verificar_papel(usuario_logado, papel_id)
+
+        if nivel is not None:
+            self.hierarquia.verificar_edicao_nivel_papel(usuario_logado, papel, nivel)
+            papel.nivel = nivel
         if nome is not None and nome != papel.nome:
             outro_papel = self.repository.buscar_papel_nome(nome)
             if outro_papel is not None:
                 raise ValueError('Ja existe um papel com esse nome.')
             papel.nome = nome
+
         if descricao is not None:
             papel.descricao = descricao
 
@@ -130,3 +143,28 @@ class RbacService:
             raise LookupError('Papel nao encontrado.')
         if papel.protegido:
             raise PermissionError('Papel protegido pelo sistema.')
+
+    def _buscar_verificar_permissoes(
+        self, permissoes_ids: list[int]
+    ) -> list[Permissao]:
+        if len(permissoes_ids) != len(set(permissoes_ids)):
+            raise ValueError('Existem permissoes duplicadas.')
+
+        permissoes = self.repository.buscar_permissoes_id(permissoes_ids)
+
+        if len(permissoes) != len(set(permissoes_ids)):
+            raise LookupError('Uma ou mais permissoes nao foram encontradas.')
+
+        return permissoes
+
+    def _buscar_e_verificar_papel(
+        self,
+        usuario_logado: Usuario,
+        papel_id: int,
+    ) -> Papel:
+        papel = self.repository.buscar_papel_com_permissoes(papel_id)
+
+        self._verificar_papel(papel)
+        self.hierarquia.verificar_hierarquia_papel(usuario_logado, papel)
+
+        return papel

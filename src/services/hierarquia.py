@@ -1,4 +1,4 @@
-from src.models import Papel, Usuario
+from src.models import Papel, Permissao, Usuario
 
 
 class HierarquiaService:
@@ -27,6 +27,16 @@ class HierarquiaService:
             raise PermissionError('Sem permissao para gerenciar este usuario.')
 
     @classmethod
+    def verificar_hierarquia_papel(cls, usuario_logado: Usuario, papel: Papel):
+        """Verificar a hierarquia entre usuario_logado e papel."""
+        nivel_usuario = cls._obter_maior_nivel(usuario_logado)
+
+        if nivel_usuario <= papel.nivel:
+            raise PermissionError(
+                'Sem permissao para gerenciar um papel de nivel igual ou superior ao seu.'
+            )
+
+    @classmethod
     def verificar_atribuicao_papeis(
         cls,
         usuario_logado: Usuario,
@@ -42,5 +52,60 @@ class HierarquiaService:
 
         if maior_nivel_atribuido >= nivel_logado:
             raise PermissionError(
-                'Voce nao pode atribuir um papel de nivel igual ou superior ao seu.'
+                'Sem permissao para atribuir um papel de nivel igual ou superior ao seu.'
+            )
+
+    @classmethod
+    def verificar_criacao_papel(
+        cls,
+        usuario_logado: Usuario,
+        nivel: int,
+    ) -> None:
+        nivel_logado = cls._obter_maior_nivel(usuario_logado)
+
+        if nivel >= nivel_logado:
+            raise PermissionError(
+                'Sem permissao para criar um papel de nivel igual ou superior ao seu.'
+            )
+
+    @classmethod
+    def verificar_edicao_nivel_papel(
+        cls,
+        usuario_logado: Usuario,
+        papel: Papel,
+        novo_nivel: int,
+    ) -> None:
+        """Verifica se usuario logado pode editar o papel selecionado."""
+        nivel_logado = cls._obter_maior_nivel(usuario_logado)
+
+        if papel.nivel >= nivel_logado:
+            raise PermissionError(
+                'Sem permissao para editar um papel de nivel igual ou superior ao seu.'
+            )
+
+        if novo_nivel >= nivel_logado:
+            raise PermissionError('O novo nivel nao pode ser igual ou superior ao seu.')
+
+    @classmethod
+    def verificar_permissoes_delegaveis(
+        cls, usuario_logado: Usuario, permissoes: list[Permissao]
+    ):
+        """Verifica se usuario logado pode delegar as permissoes
+        com base no que ele possui."""
+        permissoes_usuario = {
+            permissao.codigo
+            for papel in usuario_logado.papeis
+            for permissao in papel.permissoes
+        }
+
+        permissoes_invalidos = {
+            permissao.codigo
+            for permissao in permissoes
+            if permissao.codigo not in permissoes_usuario
+        }
+
+        if permissoes_invalidos:
+            raise PermissionError(
+                'Sem permissao para delegar estas permissoes:'
+                f' {sorted(permissoes_invalidos)}'
             )

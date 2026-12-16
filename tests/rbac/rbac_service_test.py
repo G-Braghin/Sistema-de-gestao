@@ -1,5 +1,3 @@
-import re
-
 import pytest
 
 from src.models import Papel
@@ -43,38 +41,53 @@ def test_sincronizar_permissoes_deletar_obsoletos(
     assert resultado['removidas'] == 1
 
 
-def test_criar_papel(rbac_service, mock_rbac_repo, papel):
+def test_criar_papel(
+    rbac_service, mock_rbac_repo, mock_hierarquia, papel, user_gerente
+):
 
     mock_rbac_repo.buscar_papel_nome.return_value = None
+    mock_rbac_repo.buscar_permissoes_id.return_value = []
     mock_rbac_repo.criar_papel.return_value = papel
 
     resultado = rbac_service.criar_papel(
-        papel.nome, papel.descricao, codigos_permissoes=[]
+        user_gerente, papel.nome, papel.descricao, nivel=10, permissoes_ids=[]
     )
 
     assert resultado == papel
+    mock_hierarquia.verificar_criacao_papel.assert_called_once_with(user_gerente, 10)
+    mock_hierarquia.verificar_permissoes_delegaveis.assert_called_once_with(
+        user_gerente, []
+    )
 
 
-def test_criar_papel_ja_existente(rbac_service, mock_rbac_repo, papel):
+def test_criar_papel_ja_existente(rbac_service, mock_rbac_repo, papel, user_gerente):
 
     mock_rbac_repo.buscar_papel_nome.return_value = papel
 
     with pytest.raises(ValueError, match='Ja existe um papel com este nome.'):
-        rbac_service.criar_papel(papel.nome, papel.descricao, [])
+        rbac_service.criar_papel(
+            user_gerente, papel.nome, papel.descricao, nivel=10, permissoes_ids=[]
+        )
 
 
 def test_criar_papel_com_permissao_inexistente(
-    rbac_service, mock_rbac_repo, papel, permissoes
+    rbac_service, mock_rbac_repo, papel, user_gerente
 ):
-    codi_inavalido = ['venda:deletar']
+    permissoes_ids = [99]
 
     mock_rbac_repo.buscar_papel_nome.return_value = None
-    mock_rbac_repo.buscar_permissoes_codigos.return_value = permissoes
+    mock_rbac_repo.buscar_permissoes_id.return_value = []
 
     with pytest.raises(
-        ValueError, match=re.escape(f'Permissoes inexistentes: {codi_inavalido}')
+        LookupError, match='Uma ou mais permissoes nao foram encontradas.'
     ):
-        rbac_service.criar_papel(papel.nome, papel.descricao, codi_inavalido)
+        rbac_service.criar_papel(
+            user_gerente,
+            papel.nome,
+            papel.descricao,
+            nivel=10,
+            permissoes_ids=permissoes_ids,
+        )
 
 
 def test_garantir_papel_admin_se_nao_existe(rbac_service, mock_rbac_repo, permissoes):
@@ -163,16 +176,23 @@ def test_verificar_papel_protegido(rbac_service, papel):
         rbac_service._verificar_papel(papel)
 
 
-def test_deletar_papel(rbac_service, mock_rbac_repo, papel):
+def test_deletar_papel(
+    rbac_service, mock_rbac_repo, mock_hierarquia, papel, user_gerente
+):
     mock_rbac_repo.buscar_papel_com_permissoes.return_value = papel
 
-    rbac_service.deletar_papel(papel.id)
+    rbac_service.deletar_papel(user_gerente, papel.id)
 
     mock_rbac_repo.buscar_papel_com_permissoes.assert_called_once_with(papel.id)
+    mock_hierarquia.verificar_hierarquia_papel.assert_called_once_with(
+        user_gerente, papel
+    )
     mock_rbac_repo.deletar_papel.assert_called_once_with(papel)
 
 
-def test_editar_permissoes(rbac_service, mock_rbac_repo, papel, permissoes):
+def test_editar_permissoes(
+    rbac_service, mock_rbac_repo, mock_hierarquia, papel, permissoes, user_gerente
+):
     perm_ids = [perm.id for perm in permissoes]
     papel.permissoes = []
 
@@ -180,27 +200,35 @@ def test_editar_permissoes(rbac_service, mock_rbac_repo, papel, permissoes):
     mock_rbac_repo.buscar_permissoes_id.return_value = permissoes
     mock_rbac_repo.editar_papel.return_value = papel
 
-    resultado = rbac_service.editar_permissoes(papel.id, permissoes_ids=perm_ids)
+    resultado = rbac_service.editar_permissoes(
+        user_gerente, papel.id, permissoes_ids=perm_ids
+    )
 
     assert resultado == papel
     assert papel.permissoes == permissoes
     mock_rbac_repo.buscar_papel_com_permissoes.assert_called_once_with(papel.id)
+    mock_hierarquia.verificar_hierarquia_papel.assert_called_once_with(
+        user_gerente, papel
+    )
+    mock_hierarquia.verificar_permissoes_delegaveis.assert_called_once_with(
+        user_gerente, permissoes
+    )
     mock_rbac_repo.buscar_permissoes_id.assert_called_once_with(perm_ids)
     mock_rbac_repo.editar_papel.assert_called_once_with(papel)
 
 
 def test_editar_permissoes_com_permissoes_duplicadas(
-    rbac_service, mock_rbac_repo, papel
+    rbac_service, mock_rbac_repo, papel, user_gerente
 ):
     mock_rbac_repo.buscar_papel_com_permissoes.return_value = papel
     ids = [1, 1, 2, 3, 3]
 
     with pytest.raises(ValueError, match='Existem permissoes duplicadas.'):
-        rbac_service.editar_permissoes(papel.id, permissoes_ids=ids)
+        rbac_service.editar_permissoes(user_gerente, papel.id, permissoes_ids=ids)
 
 
 def test_editar_permissoes_ids_permissoes_nao_encontrados(
-    rbac_service, mock_rbac_repo, papel
+    rbac_service, mock_rbac_repo, papel, user_gerente
 ):
     ids = [1, 2, 3, 99]
     ids_encontrados = [1, 2, 3]
@@ -210,34 +238,47 @@ def test_editar_permissoes_ids_permissoes_nao_encontrados(
     with pytest.raises(
         LookupError, match='Uma ou mais permissoes nao foram encontradas.'
     ):
-        rbac_service.editar_permissoes(papel.id, permissoes_ids=ids)
+        rbac_service.editar_permissoes(user_gerente, papel.id, permissoes_ids=ids)
 
 
-def test_editar_infos_papeis(rbac_service, mock_rbac_repo, papel):
+def test_editar_infos_papeis(
+    rbac_service, mock_rbac_repo, mock_hierarquia, papel, user_gerente
+):
     nome = 'novo nome'
     descricao = 'nova descricao'
-
+    nivel = 10
     mock_rbac_repo.buscar_papel_com_permissoes.return_value = papel
     mock_rbac_repo.buscar_papel_nome.return_value = None
     mock_rbac_repo.editar_papel.return_value = papel
 
-    resultado = rbac_service.editar_info_papel(papel.id, nome=nome, descricao=descricao)
+    resultado = rbac_service.editar_info_papel(
+        user_gerente, papel.id, nome=nome, descricao=descricao, nivel=nivel
+    )
 
     assert resultado.id == papel.id
     assert resultado.nome == nome
     assert resultado.descricao == descricao
+    mock_hierarquia.verificar_hierarquia_papel.assert_called_once_with(
+        user_gerente, papel
+    )
 
 
-def test_editar_infos_nada_informado(rbac_service):
+def test_editar_infos_nada_informado(rbac_service, user_gerente):
     with pytest.raises(ValueError, match='Informe ao menos um campo para editar'):
-        rbac_service.editar_info_papel(99)
+        rbac_service.editar_info_papel(user_gerente, 99)
 
 
-def test_editar_infos_ja_existe(rbac_service, mock_rbac_repo, papel):
+def test_editar_infos_ja_existe(
+    rbac_service, mock_rbac_repo, mock_hierarquia, papel, user_gerente
+):
     papel_editar = Papel(nome='Estoquista')
     papel_editar.id = 2
     mock_rbac_repo.buscar_papel_com_permissoes.return_value = papel_editar
     mock_rbac_repo.buscar_papel_nome.return_value = papel
 
     with pytest.raises(ValueError, match='Ja existe um papel com esse nome.'):
-        rbac_service.editar_info_papel(papel_editar.id, nome=papel.nome)
+        rbac_service.editar_info_papel(user_gerente, papel_editar.id, nome=papel.nome)
+
+    mock_hierarquia.verificar_hierarquia_papel.assert_called_once_with(
+        user_gerente, papel_editar
+    )

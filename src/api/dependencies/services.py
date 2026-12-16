@@ -103,9 +103,9 @@ def get_venda_service(
 VendaServiceDep = Annotated[VendaService, Depends(get_venda_service)]
 
 
-def get_rbac_service(rbac_repo: RbacRepositoryDep):
+def get_rbac_service(rbac_repo: RbacRepositoryDep, hierarquia: HierarquiaServiceDep):
 
-    return RbacService(rbac_repo)
+    return RbacService(rbac_repo, hierarquia)
 
 
 RbacServiceDep = Annotated[RbacService, Depends(get_rbac_service)]

@@ -2,7 +2,13 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import AfterValidator, Field, PlainSerializer, StringConstraints
+from pydantic import (
+    AfterValidator,
+    Field,
+    PlainSerializer,
+    PositiveInt,
+    StringConstraints,
+)
 
 from src.utils.formatadores import (
     formatar_hora_db,
@@ -67,3 +73,5 @@ FormatarHora = Annotated[
 FormatarHoraLocal = Annotated[
     datetime, PlainSerializer(formatar_hora_local, return_type=str, when_used='json')
 ]
+
+NivelHierarquia = Annotated[PositiveInt, Field(le=100, examples=[10, 20, 30])]

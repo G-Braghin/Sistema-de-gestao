@@ -3,7 +3,7 @@ from http import HTTPStatus
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import PositiveInt
 
-from src.api.dependencies.seguranca import solicitar_permissao
+from src.api.dependencies.seguranca import UsuarioLogado, solicitar_permissao
 from src.api.dependencies.services import RbacServiceDep
 from src.api.schemas.common import Mensagem
 from src.api.schemas.rbac import (
@@ -25,15 +25,25 @@ router = APIRouter(prefix='/rbac', tags=['Papeis-e-Permissoes'])
     status_code=HTTPStatus.CREATED,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_GERENCIAR))],
 )
-def criar_papel(papel: PapelCriar, service: RbacServiceDep) -> Papel:
+def criar_papel(
+    usuario_logado: UsuarioLogado, dados: PapelCriar, service: RbacServiceDep
+) -> Papel:
     try:
         papel_novo = service.criar_papel(
-            papel.nome, papel.descricao, papel.codigos_permissoes
+            usuario_logado,
+            dados.nome,
+            dados.descricao,
+            dados.nivel,
+            dados.permissoes_ids,
         )
         return papel_novo
     except ValueError as erro:
         raise HTTPException(
             status_code=HTTPStatus.UNPROCESSABLE_CONTENT, detail=str(erro)
+        ) from erro
+    except PermissionError as erro:
+        raise HTTPException(
+            status_code=HTTPStatus.FORBIDDEN, detail=str(erro)
         ) from erro
 
 
@@ -67,9 +77,11 @@ def buscar_papel(papel_id: PositiveInt, service: RbacServiceDep) -> Papel:
     response_model=Mensagem,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_GERENCIAR.value))],
 )
-def deletar_papel(papel_id: PositiveInt, service: RbacServiceDep) -> dict[str, str]:
+def deletar_papel(
+    usuario_logado: UsuarioLogado, papel_id: PositiveInt, service: RbacServiceDep
+) -> dict[str, str]:
     try:
-        service.deletar_papel(papel_id)
+        service.deletar_papel(usuario_logado, papel_id)
         return {'mensagem': 'Papel deletado com sucesso!'}
     except LookupError as erro:
         raise HTTPException(
@@ -87,10 +99,15 @@ def deletar_papel(papel_id: PositiveInt, service: RbacServiceDep) -> dict[str, s
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_GERENCIAR.value))],
 )
 def editar_permissoes(
-    papel_id: PositiveInt, dados: EditarPermissoes, service: RbacServiceDep
+    usuario_logado: UsuarioLogado,
+    papel_id: PositiveInt,
+    dados: EditarPermissoes,
+    service: RbacServiceDep,
 ) -> dict[str, str]:
     try:
-        papel = service.editar_permissoes(papel_id, permissoes_ids=dados.permissoes_ids)
+        papel = service.editar_permissoes(
+            usuario_logado, papel_id, permissoes_ids=dados.permissoes_ids
+        )
 
         return {'mensagem': f'Permissoes de {papel.nome} alterada com sucesso.'}
     except ValueError as erro:
@@ -113,11 +130,18 @@ def editar_permissoes(
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_GERENCIAR.value))],
 )
 def editar_informacoes(
-    papel_id: PositiveInt, dados: PapelAtualizarInfo, service: RbacServiceDep
+    usuario_logado: UsuarioLogado,
+    papel_id: PositiveInt,
+    dados: PapelAtualizarInfo,
+    service: RbacServiceDep,
 ) -> Papel:
     try:
         papel = service.editar_info_papel(
-            papel_id, nome=dados.nome, descricao=dados.descricao
+            usuario_logado,
+            papel_id,
+            nome=dados.nome,
+            descricao=dados.descricao,
+            nivel=dados.nivel,
         )
         return papel
     except ValueError as erro:
