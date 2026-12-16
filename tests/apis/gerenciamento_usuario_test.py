@@ -22,6 +22,7 @@ def test_cadastrar_usuario_api(client_api, token_admin, papel_gerente):
             'id': papel_gerente.id,
             'nome': papel_gerente.nome,
             'descricao': papel_gerente.descricao,
+            'nivel': papel_gerente.nivel,
         }
     ]
     assert dados['ativo'] is True
@@ -50,7 +51,12 @@ def test_listar_usuarios_retorna_lista_api(client_api, funcionario, token_admin)
         'nome': funcionario.nome,
         'ativo': funcionario.ativo,
         'papeis': [
-            {'id': papel.id, 'nome': papel.nome, 'descricao': papel.descricao}
+            {
+                'id': papel.id,
+                'nome': papel.nome,
+                'descricao': papel.descricao,
+                'nivel': papel.nivel,
+            }
             for papel in funcionario.papeis
         ],
     }

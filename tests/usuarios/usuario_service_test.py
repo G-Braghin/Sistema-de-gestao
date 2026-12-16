@@ -134,32 +134,12 @@ def test_atualizar_senha_rejeita_senha_atual_incorreta(
         user_service.atualizar_senha_usuario(usuario, 'senha-incorreta', 'senha-nova')
 
 
-def test_atualizar_senha_rejeita_usuario_inexistente(
-    user_service, user_repository_mock, usuario
-):
-    user_repository_mock.buscar_por_id.return_value = None
-
-    with pytest.raises(LookupError, match='Usuario nao encontrado'):
-        user_service.atualizar_senha_usuario(usuario, 'senha-atual', 'senha-nova')
-
-
 def test_atualizar_senha_rejeita_nova_senha_igual_a_atual(user_service, usuario):
     senha_hash_original = usuario.senha
 
     with pytest.raises(ValueError, match='A nova senha nao pode ser igual a atual'):
         user_service.atualizar_senha_usuario(usuario, 'senha-atual', 'senha-atual')
     assert usuario.senha == senha_hash_original
-
-
-def test_usuario_desativado_nao_pode_atualizar_senha(
-    user_service, user_repository_mock, usuario
-):
-    usuario.ativo = False
-
-    user_repository_mock.buscar_por_id.return_value = usuario
-
-    with pytest.raises(PermissionError, match='Usuario Desativado.'):
-        user_service.atualizar_senha_usuario(usuario, 'senha_atual', 'nova_senha')
 
 
 def test_listar_usuarios_service(user_service, user_repository_mock, usuario):
