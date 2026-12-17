@@ -46,7 +46,7 @@ def test_listar_usuarios_retorna_lista_api(client_api, funcionario, token_admin)
     )
 
     assert response.status_code == HTTPStatus.OK
-    assert response.json()['usuarios'][1] == {
+    assert response.json()['usuarios'][0] == {
         'id': funcionario.id,
         'nome': funcionario.nome,
         'ativo': funcionario.ativo,

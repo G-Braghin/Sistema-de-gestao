@@ -47,10 +47,11 @@ def cadastrar_usuario(
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.USUARIO_LISTAR.value))],
 )
 def listar_usuario(
+    usuario_logado: UsuarioLogado,
     filtro_usuario: Annotated[FiltroListarUsuario, Query()],
     service: UsuarioServiceDep,
 ) -> dict[str, list]:
-    usuarios = service.listar_usuarios(filtro_usuario.ativo)
+    usuarios = service.listar_usuarios(usuario_logado, filtro_usuario.ativo)
     return {'usuarios': usuarios}
 
 

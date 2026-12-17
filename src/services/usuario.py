@@ -104,10 +104,12 @@ class UsuarioService:
 
         return self.usuario_repository.atualizar(usuario_alvo)
 
-    def listar_usuarios(self, status_ativo: bool = True) -> list:
+    def listar_usuarios(
+        self, usuario_logado: Usuario, status_ativo: bool = True
+    ) -> list[Usuario]:
         usuarios = self.usuario_repository.listar(status_ativo)
 
-        return usuarios
+        return self.hierarquia.filtrar_usuarios_visiveis(usuario_logado, usuarios)
 
     def garantir_admin(self, papel_admin: Papel) -> None | Usuario:
         if self.usuario_repository.existe_usuario_papel(papel_admin.nome):

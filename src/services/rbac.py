@@ -78,15 +78,18 @@ class RbacService:
 
         return self.repository.criar_papel(papel)
 
-    def listar_papeis(self) -> list[Papel]:
+    def listar_papeis(self, usuario_logado: Usuario) -> list[Papel]:
         papeis = self.repository.listar_papeis()
 
-        return papeis
+        return self.hierarquia.filtrar_papeis_visiveis(usuario_logado, papeis)
 
-    def buscar_papel_detalhes(self, papel_id: int) -> Papel:
+    def buscar_papel_detalhes(self, usuario_logado: Usuario, papel_id: int) -> Papel:
         papel = self.repository.buscar_papel_com_permissoes(papel_id)
+
         if papel is None:
             raise LookupError('Papel nao encontrado no banco.')
+        self.hierarquia.verificar_hierarquia_papel(usuario_logado, papel)
+
         return papel
 
     def deletar_papel(self, usuario_logado: Usuario, papel_id: int):

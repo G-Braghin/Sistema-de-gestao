@@ -134,34 +134,53 @@ def test_garantir_papel_admin_se_ja_existe(rbac_service, mock_rbac_repo, permiss
     assert resultado.permissoes == permissoes
 
 
-def test_listar_papeis(rbac_service, mock_rbac_repo, papel):
-    mock_rbac_repo.listar_papeis.return_value = [papel]
+def test_listar_papeis(
+    rbac_service, mock_rbac_repo, mock_hierarquia, user_gerente, papel_gerente, papel
+):
+    papeis = [papel, papel_gerente]
+    mock_rbac_repo.listar_papeis.return_value = papeis
+    mock_hierarquia.filtrar_papeis_visiveis.return_value = [papel]
 
-    resultado = rbac_service.listar_papeis()
+    resultado = rbac_service.listar_papeis(user_gerente)
 
     assert resultado == [papel]
     assert resultado[0].id == papel.id
     assert resultado[0].nome == papel.nome
     assert resultado[0].descricao == papel.descricao
 
+    mock_rbac_repo.listar_papeis.assert_called_once()
+    mock_hierarquia.filtrar_papeis_visiveis.assert_called_once_with(
+        user_gerente, papeis
+    )
 
-def test_buscar_papel_destalhes(rbac_service, mock_rbac_repo, papel, permissoes):
+
+def test_buscar_papel_destalhes(
+    rbac_service, mock_rbac_repo, mock_hierarquia, user_gerente, papel, permissoes
+):
     papel.permissoes = permissoes
 
     mock_rbac_repo.buscar_papel_com_permissoes.return_value = papel
 
-    resultado = rbac_service.buscar_papel_detalhes(papel.id)
+    resultado = rbac_service.buscar_papel_detalhes(user_gerente, papel.id)
 
     assert resultado == papel
     assert resultado.id == papel.id
     assert resultado.permissoes == permissoes
 
+    mock_hierarquia.verificar_hierarquia_papel.assert_called_once_with(
+        user_gerente, papel
+    )
 
-def test_buscar_papel_detalhes_retorna_none(rbac_service, mock_rbac_repo):
+
+def test_buscar_papel_detalhes_retorna_none(
+    rbac_service, mock_rbac_repo, mock_hierarquia, user_gerente
+):
     mock_rbac_repo.buscar_papel_com_permissoes.return_value = None
 
     with pytest.raises(LookupError, match='Papel nao encontrado no banco.'):
-        rbac_service.buscar_papel_detalhes(9)
+        rbac_service.buscar_papel_detalhes(user_gerente, 9)
+
+    mock_hierarquia.verificar_hierarquia_papel.assert_not_called()
 
 
 def test_verificar_papel_nao_encontrado(rbac_service):

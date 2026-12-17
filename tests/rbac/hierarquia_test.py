@@ -88,7 +88,8 @@ def test_verificar_hierarquia_papel_nivel_menor_iguaL(
 ):
     with pytest.raises(
         PermissionError,
-        match='Sem permissao para gerenciar um papel de nivel igual ou superior ao seu.',
+        match='Sem permissao para gerenciar um papel '
+        'de nivel igual ou superior ao seu.',
     ):
         hierarquia_service.verificar_hierarquia_papel(user_funcionario, papel_gerente)
 
@@ -169,3 +170,23 @@ def test_verificar_permissoes_delegaveis_sem_ter_permissao(
         PermissionError, match='Sem permissao para delegar estas permissoes:'
     ):
         hierarquia_service.verificar_permissoes_delegaveis(user_gerente, permissoes)
+
+
+def test_filtrar_papeis_visiveis(
+    hierarquia_service, user_gerente, papel_funcionario, papel_gerente
+):
+    papeis = [papel_funcionario, papel_gerente]
+    papeis_esperado = [papel_funcionario]
+
+    resultado = hierarquia_service.filtrar_papeis_visiveis(user_gerente, papeis)
+
+    assert resultado == papeis_esperado
+
+
+def test_filtrar_usuario_visiveis(hierarquia_service, user_gerente, user_funcionario):
+    usuarios = [user_funcionario, user_gerente]
+    usuarios_esperado = [user_funcionario]
+
+    resultado = hierarquia_service.filtrar_usuarios_visiveis(user_gerente, usuarios)
+
+    assert resultado == usuarios_esperado

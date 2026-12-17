@@ -142,12 +142,20 @@ def test_atualizar_senha_rejeita_nova_senha_igual_a_atual(user_service, usuario)
     assert usuario.senha == senha_hash_original
 
 
-def test_listar_usuarios_service(user_service, user_repository_mock, usuario):
-    user_repository_mock.listar.return_value = [usuario]
+def test_listar_usuarios_service(
+    user_service, user_repository_mock, mock_hierarquia, user_gerente, usuario
+):
+    usuarios = [usuario, user_gerente]
+    user_repository_mock.listar.return_value = usuarios
+    mock_hierarquia.filtrar_usuarios_visiveis.return_value = [usuario]
 
-    resultado = user_service.listar_usuarios()
+    resultado = user_service.listar_usuarios(user_gerente)
 
-    assert usuario in resultado
+    assert resultado == [usuario]
+    user_repository_mock.listar.assert_called_once()
+    mock_hierarquia.filtrar_usuarios_visiveis.assert_called_once_with(
+        user_gerente, usuarios
+    )
 
 
 def test_garantir_admin_se_admin_nao_existe(

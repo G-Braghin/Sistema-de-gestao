@@ -27,13 +27,14 @@ class HierarquiaService:
             raise PermissionError('Sem permissao para gerenciar este usuario.')
 
     @classmethod
-    def verificar_hierarquia_papel(cls, usuario_logado: Usuario, papel: Papel):
+    def verificar_hierarquia_papel(cls, usuario_logado: Usuario, papel: Papel) -> None:
         """Verificar a hierarquia entre usuario_logado e papel."""
         nivel_usuario = cls._obter_maior_nivel(usuario_logado)
 
         if nivel_usuario <= papel.nivel:
             raise PermissionError(
-                'Sem permissao para gerenciar um papel de nivel igual ou superior ao seu.'
+                'Sem permissao para gerenciar um papel '
+                'de nivel igual ou superior ao seu.'
             )
 
     @classmethod
@@ -52,7 +53,8 @@ class HierarquiaService:
 
         if maior_nivel_atribuido >= nivel_logado:
             raise PermissionError(
-                'Sem permissao para atribuir um papel de nivel igual ou superior ao seu.'
+                'Sem permissao para atribuir um papel '
+                'de nivel igual ou superior ao seu.'
             )
 
     @classmethod
@@ -89,7 +91,7 @@ class HierarquiaService:
     @classmethod
     def verificar_permissoes_delegaveis(
         cls, usuario_logado: Usuario, permissoes: list[Permissao]
-    ):
+    ) -> None:
         """Verifica se usuario logado pode delegar as permissoes
         com base no que ele possui."""
         permissoes_usuario = {
@@ -109,3 +111,25 @@ class HierarquiaService:
                 'Sem permissao para delegar estas permissoes:'
                 f' {sorted(permissoes_invalidos)}'
             )
+
+    @classmethod
+    def filtrar_papeis_visiveis(
+        cls, usuario_logado: Usuario, papeis: list[Papel]
+    ) -> list[Papel]:
+        """Filtra papeis visiveis com base no maior nivel do usuario."""
+        nivel = cls._obter_maior_nivel(usuario_logado)
+
+        return [papel for papel in papeis if papel.nivel < nivel]
+
+    @classmethod
+    def filtrar_usuarios_visiveis(
+        cls, usuario_logado: Usuario, usuarios: list[Usuario]
+    ) -> list[Usuario]:
+        """Filtra usuarios visuveis com base no maior nivel do usuario."""
+        nivel_logado = cls._obter_maior_nivel(usuario_logado)
+
+        return [
+            usuario
+            for usuario in usuarios
+            if not usuario.papeis or cls._obter_maior_nivel(usuario) < nivel_logado
+        ]

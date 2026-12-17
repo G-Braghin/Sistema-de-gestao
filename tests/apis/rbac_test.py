@@ -63,39 +63,44 @@ def test_listar_papeis_api(client_api, token_admin, papel_admin):
         assert papel['nivel'] == papel_admin.nivel
 
 
-def test_buscar_papel_detalhes_api(client_api, token_admin, papel_admin):
+def test_buscar_papel_detalhes_api(client_api, token_admin, papel_gerente):
     response = client_api.get(
-        f'/rbac/papeis/{papel_admin.id}',
+        f'/rbac/papeis/{papel_gerente.id}',
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
     assert response.status_code == HTTPStatus.OK
-    assert response.json()['id'] == papel_admin.id
-    assert response.json()['nome'] == papel_admin.nome
-    assert response.json()['nivel'] == papel_admin.nivel
+    assert response.json()['id'] == papel_gerente.id
+    assert response.json()['nome'] == papel_gerente.nome
+    assert response.json()['nivel'] == papel_gerente.nivel
     assert response.json()['permissoes'] == [
         {
             'id': perm.id,
             'codigo': perm.codigo,
             'descricao': perm.descricao,
         }
-        for perm in papel_admin.permissoes
+        for perm in papel_gerente.permissoes
     ]
 
 
-def test_buscar_papel_detalhes_retorna_404_se_service_retornar_lookuperror(
-    client_api, mock_rbac_service_api, token_admin
+@pytest.mark.parametrize(
+    ('erro', 'mensagem', 'status'),
+    [
+        (LookupError, 'Papel nao encontrado.', HTTPStatus.NOT_FOUND),
+        (PermissionError, 'Sem permissao...', HTTPStatus.FORBIDDEN),
+    ],
+)
+def test_buscar_papel_detalhes_service_retorna_erro(
+    client_api, mock_rbac_service_api, token_admin, erro, mensagem, status
 ):
-    mock_rbac_service_api.buscar_papel_detalhes.side_effect = LookupError(
-        'Papel nao encontrado.'
-    )
+    mock_rbac_service_api.buscar_papel_detalhes.side_effect = erro(mensagem)
     response = client_api.get(
         '/rbac/papeis/9',
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
-    assert response.status_code == HTTPStatus.NOT_FOUND
-    assert response.json() == {'detail': 'Papel nao encontrado.'}
+    assert response.status_code == status
+    assert response.json() == {'detail': mensagem}
 
 
 def test_deletar_papel_api(client_api, token_admin, papel_gerente):

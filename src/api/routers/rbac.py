@@ -52,8 +52,10 @@ def criar_papel(
     response_model=list[PapelResponse],
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_LISTAR.value))],
 )
-def listar_papeis(service: RbacServiceDep) -> list[Papel]:
-    papeis = service.listar_papeis()
+def listar_papeis(
+    usuario_logado: UsuarioLogado, service: RbacServiceDep
+) -> list[Papel]:
+    papeis = service.listar_papeis(usuario_logado)
     return papeis
 
 
@@ -62,13 +64,19 @@ def listar_papeis(service: RbacServiceDep) -> list[Papel]:
     response_model=PapelDetalhes,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_VISUALIZAR.value))],
 )
-def buscar_papel(papel_id: PositiveInt, service: RbacServiceDep) -> Papel:
+def buscar_papel(
+    usuario_logado: UsuarioLogado, papel_id: PositiveInt, service: RbacServiceDep
+) -> Papel:
     try:
-        papel = service.buscar_papel_detalhes(papel_id)
+        papel = service.buscar_papel_detalhes(usuario_logado, papel_id)
         return papel
     except LookupError as erro:
         raise HTTPException(
             status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
+        ) from erro
+    except PermissionError as erro:
+        raise HTTPException(
+            status_code=HTTPStatus.FORBIDDEN, detail=str(erro)
         ) from erro
 
 
