@@ -6,7 +6,9 @@ class Settings(BaseSettings):
         env_file='.env', env_file_encoding='utf-8', extra='ignore'
     )
     DATABASE_URL: str
-    SENHA_PADRAO_FABRICA: str = 'admin123'
     SECRET_KEY: str
     ALGORITHM: str
     TEMPO_DE_EXPIRACAO_TOKEN: int
+
+    SENHA_ADMIN: str | None = None
+    NOME_ADMIN: str = 'Admin'

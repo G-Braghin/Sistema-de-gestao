@@ -159,20 +159,27 @@ def test_listar_usuarios_service(
 
 
 def test_garantir_admin_se_admin_nao_existe(
-    user_service, user_repository_mock, usuario
+    user_service, user_repository_mock, user_auth_mock, monkeypatch
 ):
-    user_repository_mock.existe_usuario_papel.return_value = False
-    papel_admin = Papel(nome='Administrador', protegido=True)
-    usuario.papeis = [papel_admin]
-    usuario.protegido = True
-    usuario.nome = 'admin'
+    monkeypatch.setenv('SENHA_ADMIN', 'senha_secreta')
+    monkeypatch.setenv('NOME_ADMIN', 'Admin')
 
-    user_repository_mock.criar.return_value = usuario
+    user_repository_mock.existe_usuario_papel.return_value = False
+    user_auth_mock.gerar_senha_hash.return_value = 'senha-hash'
+    user_repository_mock.criar.side_effect = lambda u: u
+
+    papel_admin = Papel(nome='Administrador', protegido=True)
 
     resultado = user_service.garantir_admin(papel_admin)
 
-    assert resultado.nome == 'admin'
-    assert resultado.protegido
+    user_repository_mock.existe_usuario_papel.assert_called_once_with('Administrador')
+    user_auth_mock.gerar_senha_hash.assert_called_once_with('senha_secreta')
+    user_repository_mock.criar.assert_called_once()
+
+    assert resultado.nome == 'Admin'
+    assert resultado.senha == 'senha-hash'
+    assert resultado.papeis == [papel_admin]
+    assert resultado.protegido is True
 
 
 def test_garantir_admin_retorna_none_se_admin_existe(

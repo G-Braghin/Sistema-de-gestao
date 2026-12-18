@@ -111,20 +111,6 @@ class UsuarioService:
 
         return self.hierarquia.filtrar_usuarios_visiveis(usuario_logado, usuarios)
 
-    def garantir_admin(self, papel_admin: Papel) -> None | Usuario:
-        if self.usuario_repository.existe_usuario_papel(papel_admin.nome):
-            return None
-
-        senha_do_ambiente = Settings().SENHA_PADRAO_FABRICA
-        senha_hash = self.autenticacao_service.gerar_senha_hash(senha_do_ambiente)
-        admin_padrao = Usuario(
-            nome='admin', senha=senha_hash, papeis=[papel_admin], protegido=True
-        )
-
-        admin = self.usuario_repository.criar(admin_padrao)
-
-        return admin
-
     @staticmethod
     def _verificar_usuario(
         usuario_alvo: Usuario | None, usuario_logado: Usuario | None = None
@@ -146,3 +132,23 @@ class UsuarioService:
             raise LookupError('Um ou mais papeis informados nao foram encontrados.')
 
         return papeis
+
+    def garantir_admin(self, papel_admin: Papel) -> None | Usuario:
+        if self.usuario_repository.existe_usuario_papel(papel_admin.nome):
+            return None
+
+        settings = Settings()
+        if not settings.SENHA_ADMIN or not settings.SENHA_ADMIN.strip():
+            raise ValueError('SENHA_ADMIN nao configurada no .env')
+
+        senha_hash = self.autenticacao_service.gerar_senha_hash(settings.SENHA_ADMIN)
+        admin_padrao = Usuario(
+            nome=Settings().NOME_ADMIN,
+            senha=senha_hash,
+            papeis=[papel_admin],
+            protegido=True,
+        )
+
+        admin = self.usuario_repository.criar(admin_padrao)
+
+        return admin
