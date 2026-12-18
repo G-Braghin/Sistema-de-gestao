@@ -9,53 +9,6 @@ class RbacService:
         self.repository = repository
         self.hierarquia = hierarquia
 
-    def sincronizar_permissoes(self):
-        permissoes_sistema = {perm.value: perm.descricao for perm in PermissaoCodigo}
-        permissoes_banco = {
-            perm.codigo: perm for perm in self.repository.listar_permissoes()
-        }
-
-        permissoes_add = []
-        permissoes_del = []
-        atualizadas = 0
-
-        for codigo, descricao in permissoes_sistema.items():
-            existe_banco = permissoes_banco.get(codigo)
-            if existe_banco is None:
-                permissoes_add.append(Permissao(codigo=codigo, descricao=descricao))
-            elif existe_banco.descricao != descricao:
-                existe_banco.descricao = descricao
-                atualizadas += 1
-
-        for codigo, permissao in permissoes_banco.items():
-            if codigo not in permissoes_sistema:
-                permissoes_del.append(permissao)
-
-        if permissoes_add:
-            self.repository.adicionar_permissoes(permissoes_add)
-        if permissoes_del:
-            self.repository.deletar_permissoes(permissoes_del)
-
-        return {
-            'adicionadas': len(permissoes_add),
-            'atualizadas': atualizadas,
-            'removidas': len(permissoes_del),
-        }
-
-    def garantir_papel_admin(self) -> Papel:
-        admin = self.repository.buscar_papel_nome('Administrador')
-        if not admin:
-            admin = Papel(
-                nome='Administrador',
-                descricao='Tem permissao total ao rescursos do sistema.',
-                protegido=True,
-            )
-            self.repository.criar_papel(admin)
-
-        admin.permissoes = self.repository.listar_permissoes()
-
-        return admin
-
     def criar_papel(
         self,
         usuario_logado: Usuario,
@@ -171,3 +124,53 @@ class RbacService:
         self.hierarquia.verificar_hierarquia_papel(usuario_logado, papel)
 
         return papel
+
+    # Sincronizacao e criacao de papel admin
+
+    def sincronizar_permissoes(self) -> dict[str, int]:
+        permissoes_sistema = {perm.value: perm.descricao for perm in PermissaoCodigo}
+        permissoes_banco = {
+            perm.codigo: perm for perm in self.repository.listar_permissoes()
+        }
+
+        permissoes_add = []
+        permissoes_del = []
+        atualizadas = 0
+
+        for codigo, descricao in permissoes_sistema.items():
+            existe_banco = permissoes_banco.get(codigo)
+            if existe_banco is None:
+                permissoes_add.append(Permissao(codigo=codigo, descricao=descricao))
+            elif existe_banco.descricao != descricao:
+                existe_banco.descricao = descricao
+                atualizadas += 1
+
+        for codigo, permissao in permissoes_banco.items():
+            if codigo not in permissoes_sistema:
+                permissoes_del.append(permissao)
+
+        if permissoes_add:
+            self.repository.adicionar_permissoes(permissoes_add)
+        if permissoes_del:
+            self.repository.deletar_permissoes(permissoes_del)
+
+        return {
+            'adicionadas': len(permissoes_add),
+            'atualizadas': atualizadas,
+            'removidas': len(permissoes_del),
+        }
+
+    def garantir_papel_admin(self) -> Papel:
+        admin = self.repository.buscar_papel_nome('Administrador')
+        if not admin:
+            admin = Papel(
+                nome='Administrador',
+                descricao='Tem permissao total ao rescursos do sistema.',
+                nivel=100,
+                protegido=True,
+            )
+            self.repository.criar_papel(admin)
+
+        admin.permissoes = self.repository.listar_permissoes()
+
+        return admin
