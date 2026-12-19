@@ -11,7 +11,7 @@ from src.core.exceptions import (
 
 def test_cadastrar_cliente_api(client_api, token_admin):
     response = client_api.post(
-        '/clientes/cadastro',
+        '/clientes',
         json={
             'nome': 'Bob',
             'cpf': '860.795.260-93',
@@ -30,10 +30,9 @@ def test_cadastrar_cliente_api(client_api, token_admin):
 
 
 def test_buscar_cliente_cpf_api(client_api, token_admin, cliente_db):
-
-    response = client_api.post(
-        '/clientes/buscar',
-        json={'cpf': cliente_db.cpf},
+    response = client_api.get(
+        '/clientes/cpf',
+        params={'cpf': cliente_db.cpf},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
@@ -46,7 +45,7 @@ def test_buscar_cliente_cpf_api(client_api, token_admin, cliente_db):
 def test_atualizar_cliente_api(client_api, token_admin, cliente_db):
     cpf_mascarado = f'{cliente_db.cpf[:3]}.***.***-{cliente_db.cpf[9:]}'
     response = client_api.patch(
-        f'/clientes/{cliente_db.id}/atualizar-info',
+        f'/clientes/{cliente_db.id}',
         json={'nome': 'Bob', 'telefone': '67999668855', 'endereco': 'Rua B'},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
@@ -65,7 +64,7 @@ def test_atualizar_cliente_api(client_api, token_admin, cliente_db):
 def test_atualizar_so_um_campo_cliente_api(client_api, token_admin, cliente_db):
     cpf_mascarado = f'{cliente_db.cpf[:3]}.***.***-{cliente_db.cpf[9:]}'
     response = client_api.patch(
-        f'/clientes/{cliente_db.id}/atualizar-info',
+        f'/clientes/{cliente_db.id}',
         json={'telefone': '67999668855'},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
@@ -109,7 +108,7 @@ def test_listar_clientes_api(client_api, token_admin, cliente_db):
         f'{cliente_db.telefone[2:7]}-{cliente_db.telefone[7:]}'
     )
     response = client_api.get(
-        '/clientes/listar',
+        '/clientes',
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
@@ -135,7 +134,7 @@ def test_cadastrar_cliente_retorna_409_se_service_retornar_conflict_error(
     )
 
     response = client_api.post(
-        '/clientes/cadastro',
+        '/clientes',
         json={
             'nome': 'Bob',
             'cpf': '860.795.260-93',
@@ -157,9 +156,9 @@ def test_buscar_cliente_retorna_422_se_service_retornar_business_rule_error(
         'Cliente inativo.'
     )
 
-    response = client_api.post(
-        '/clientes/buscar',
-        json={'cpf': '860.795.260-93'},
+    response = client_api.get(
+        '/clientes/cpf',
+        params={'cpf': '860.795.260-93'},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
@@ -174,9 +173,9 @@ def test_buscar_cliente_retorna_404_se_service_retornar_not_found_error(
         'Cliente nao encontrado'
     )
 
-    response = client_api.post(
-        '/clientes/buscar',
-        json={'cpf': '860.795.260-93'},
+    response = client_api.get(
+        '/clientes/cpf',
+        params={'cpf': '860.795.260-93'},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
@@ -192,7 +191,7 @@ def test_atualizar_cliente_retorna_422_se_service_retornar_business_rule_error(
     )
 
     response = client_api.patch(
-        '/clientes/10/atualizar-info',
+        '/clientes/10',
         json={'nome': 'novo-nome'},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
@@ -209,7 +208,7 @@ def test_atualizar_cliente_retorna_404_se_service_retornar_not_found_error(
     )
 
     response = client_api.patch(
-        '/clientes/10/atualizar-info',
+        '/clientes/10',
         json={'nome': 'novo-nome'},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
@@ -265,7 +264,7 @@ def test_mudar_status_cliente_sem_permissao_retorna_403(client_api, token_funcio
 
 def test_listar_clientes_sem_permissao_retorna_403(client_api, token_funcionario):
     response = client_api.get(
-        '/clientes/listar',
+        '/clientes',
         headers={'Authorization': f'Bearer {token_funcionario}'},
     )
 

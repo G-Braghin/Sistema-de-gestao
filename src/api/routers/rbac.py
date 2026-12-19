@@ -23,7 +23,7 @@ router = APIRouter(prefix='/rbac', tags=['Papeis-e-Permissoes'])
     '/papeis',
     response_model=PapelResponse,
     status_code=HTTPStatus.CREATED,
-    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_GERENCIAR))],
+    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_GERENCIAR.value))],
 )
 def criar_papel(
     usuario_logado: UsuarioLogado, dados: PapelCriar, service: RbacServiceDep

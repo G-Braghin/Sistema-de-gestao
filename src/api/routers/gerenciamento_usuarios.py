@@ -22,7 +22,7 @@ router = APIRouter(prefix='/usuarios', tags=['Gerenciamento-Usuario'])
 
 
 @router.post(
-    '/',
+    '',
     response_model=UsuarioPublico,
     status_code=HTTPStatus.CREATED,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.USUARIO_CRIAR.value))],
@@ -43,7 +43,7 @@ def cadastrar_usuario(
 
 
 @router.get(
-    '/',
+    '',
     response_model=UsuarioLista,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.USUARIO_LISTAR.value))],
 )

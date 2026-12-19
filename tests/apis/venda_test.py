@@ -10,8 +10,8 @@ def test_realizar_venda_api(client_api, token_admin, cliente_db, produto_db, adm
     itens = [{'id_produto': produto_db.id, 'quantidade': 1}]
 
     response = client_api.post(
-        f'/vendas/{cliente_db.id}/vender',
-        json=itens,
+        '/vendas',
+        json={'id_cliente': cliente_db.id, 'itens': itens},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
@@ -33,7 +33,7 @@ def test_cancelar_venda_api(client_api, token_admin, venda):
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
-    assert response.status_code == HTTPStatus.CREATED
+    assert response.status_code == HTTPStatus.OK
     assert response.json()['status'] == StatusVenda.CANCELADA
 
 
@@ -53,7 +53,7 @@ def test_listar_resumo_venda_api(
         .replace('X', '.')
     )
     response = client_api.get(
-        '/vendas/listar',
+        '/vendas',
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
@@ -72,7 +72,7 @@ def test_listar_resumo_venda_api(
 
 def test_listar_venda_detalhe_api(client_api, token_admin, venda):
     response = client_api.get(
-        f'/vendas/{venda.id}/listar-detalhe',
+        f'/vendas/{venda.id}',
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
@@ -97,8 +97,8 @@ def test_realizar_venda_retorna_422_se_service_retornar_business_rule_error(
     )
 
     response = client_api.post(
-        '/vendas/10/vender',
-        json=itens,
+        '/vendas',
+        json={'id_cliente': 10, 'itens': itens},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
@@ -115,8 +115,8 @@ def test_realizar_venda_retorna_404_se_service_retornar_not_found_error(
     )
 
     response = client_api.post(
-        '/vendas/999/vender',
-        json=itens,
+        '/vendas',
+        json={'id_cliente': 999, 'itens': itens},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
@@ -152,7 +152,7 @@ def test_cancelar_venda_sem_permissao_retorna_403(client_api, token_funcionario)
 
 def test_listar_venda_resumo_sem_permissao_retorna_403(client_api, token_funcionario):
     response = client_api.get(
-        '/vendas/listar',
+        '/vendas',
         headers={'Authorization': f'Bearer {token_funcionario}'},
     )
 
@@ -168,7 +168,7 @@ def test_listar_venda_detalhe_retorna_404_se_service_retornar_not_found_error(
     )
 
     response = client_api.get(
-        '/vendas/999/listar-detalhe',
+        '/vendas/999',
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
@@ -178,7 +178,7 @@ def test_listar_venda_detalhe_retorna_404_se_service_retornar_not_found_error(
 
 def test_listar_venda_detalhe_sem_permissao_retorna_403(client_api, token_funcionario):
     response = client_api.get(
-        '/vendas/10/listar-detalhe',
+        '/vendas/10',
         headers={'Authorization': f'Bearer {token_funcionario}'},
     )
 

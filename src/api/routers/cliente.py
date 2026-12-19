@@ -22,7 +22,7 @@ router = APIRouter(prefix='/clientes', tags=['clientes'])
 
 
 @router.post(
-    '/cadastro',
+    '',
     response_model=ClienteDetalhes,
     status_code=HTTPStatus.CREATED,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.CLIENTE_CRIAR.value))],
@@ -35,13 +35,15 @@ def cadastrar_cliente(dados: ClienteCadastro, service: ClienteServiceDep) -> Cli
     return cliente
 
 
-@router.post(
-    '/buscar',
+@router.get(
+    '/cpf',
     response_model=ClienteDetalhes,
-    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.CLIENTE_VISUALIZAR))],
+    dependencies=[
+        Depends(solicitar_permissao(PermissaoCodigo.CLIENTE_VISUALIZAR.value))
+    ],
 )
 def buscar_info_cliente_por_cpf(
-    cpf_cliente: ClienteBuscarCpf,
+    cpf_cliente: Annotated[ClienteBuscarCpf, Query()],
     service: ClienteServiceDep,
 ) -> Cliente:
     cliente = service.buscar_cliente_cpf(cpf_cliente.cpf)
@@ -50,9 +52,9 @@ def buscar_info_cliente_por_cpf(
 
 
 @router.patch(
-    '/{id_cliente}/atualizar-info',
+    '/{id_cliente}',
     response_model=ClienteDetalhes,
-    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.CLIENTE_EDITAR))],
+    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.CLIENTE_EDITAR.value))],
 )
 def atualizar_cliente(
     id_cliente: PositiveInt,
@@ -73,7 +75,9 @@ def atualizar_cliente(
 @router.patch(
     '/{id_cliente}/status',
     response_model=Mensagem,
-    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.CLIENTE_ALTERAR_STATUS))],
+    dependencies=[
+        Depends(solicitar_permissao(PermissaoCodigo.CLIENTE_ALTERAR_STATUS.value))
+    ],
 )
 def mudar_status_cliente(
     id_cliente: PositiveInt,
@@ -88,9 +92,9 @@ def mudar_status_cliente(
 
 
 @router.get(
-    '/listar',
+    '',
     response_model=ClienteListar,
-    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.CLIENTE_LISTAR))],
+    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.CLIENTE_LISTAR.value))],
 )
 def listar_clientes(
     filtro: Annotated[FiltroClienteListar, Query()],

@@ -3,7 +3,7 @@ from http import HTTPStatus
 
 def test_cadastrar_produto_api(client_api, token_admin):
     response = client_api.post(
-        '/produtos/cadastro',
+        '/produtos',
         json={'nome': 'Teclado', 'preco': 10.99},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
@@ -17,7 +17,7 @@ def test_cadastrar_produto_api(client_api, token_admin):
 
 def test_atualizar_info_produto_api(client_api, token_admin, produto_db):
     response = client_api.patch(
-        f'/produtos/{produto_db.id}/atualizar',
+        f'/produtos/{produto_db.id}',
         json={'nome': 'Monitor', 'preco': None},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
@@ -36,7 +36,7 @@ def test_listar_produtos_api(client_api, token_admin, produto_db):
         .replace('X', '.')
     )
     response = client_api.get(
-        '/produtos/listar', headers={'Authorization': f'Bearer {token_admin}'}
+        '/produtos', headers={'Authorization': f'Bearer {token_admin}'}
     )
 
     assert response.status_code == HTTPStatus.OK
@@ -54,7 +54,7 @@ def test_atualizar_produto_retornar_404_se_service_retornar_lookup_error(
     client_api, token_admin
 ):
     response = client_api.patch(
-        '/produtos/999999/atualizar',
+        '/produtos/999999',
         json={'nome': 'Monitor', 'preco': None},
         headers={'Authorization': f'Bearer {token_admin}'},
     )

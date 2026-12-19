@@ -1,6 +1,6 @@
 from datetime import date
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, PositiveInt, model_validator
 
 from src.api.schemas.types import FormatarHora, FormatarPreco
 from src.enums import StatusVenda
@@ -9,8 +9,13 @@ from src.utils.filtro_datas import FiltroDatas
 
 # Entrada
 class VendaItem(BaseModel):
-    id_produto: int = Field(gt=0)
-    quantidade: int = Field(gt=0)
+    id_produto: PositiveInt
+    quantidade: PositiveInt
+
+
+class VendaCriar(BaseModel):
+    id_cliente: PositiveInt
+    itens: list[VendaItem] = Field(min_length=1)
 
 
 # Filtro

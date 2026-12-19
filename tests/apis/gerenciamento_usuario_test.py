@@ -14,7 +14,7 @@ def test_cadastrar_usuario_api(client_api, token_admin, papel_gerente):
     cadastro = {'nome': 'Bob', 'senha': 'senha', 'papeis_ids': [papel_gerente.id]}
 
     response = client_api.post(
-        '/usuarios/',
+        '/usuarios',
         json=cadastro,
         headers={'Authorization': f'Bearer {token_admin}'},
     )
@@ -37,7 +37,7 @@ def test_cadastrar_usuario_api(client_api, token_admin, papel_gerente):
 
 def test_cadastrar_usuario_sem_permissao_retorna_403(client_api, token_funcionario):
     response = client_api.post(
-        '/usuarios/',
+        '/usuarios',
         json={'nome': 'Bob', 'senha': 'senha', 'papeis_ids': []},
         headers={'Authorization': f'Bearer {token_funcionario}'},
     )
@@ -49,7 +49,7 @@ def test_cadastrar_usuario_sem_permissao_retorna_403(client_api, token_funcionar
 def test_listar_usuarios_retorna_lista_api(client_api, funcionario, token_admin):
 
     response = client_api.get(
-        '/usuarios/', headers={'Authorization': f'Bearer {token_admin}'}
+        '/usuarios', headers={'Authorization': f'Bearer {token_admin}'}
     )
 
     assert response.status_code == HTTPStatus.OK

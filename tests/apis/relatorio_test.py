@@ -4,7 +4,7 @@ from http import HTTPStatus
 def test_relatorio_venda_resumo_vazio_api(client_api, token_admin):
     periodo = {'inicio': '2026-01-01', 'fim': '2026-12-31'}
     response = client_api.get(
-        '/relatorios/venda-resumo',
+        '/relatorios/vendas/resumo',
         params=periodo,
         headers={'Authorization': f'Bearer {token_admin}'},
     )
@@ -32,7 +32,7 @@ def test_relatorio_produtos_mais_vendidos_api(
     )
     quantidade = [item.quantidade for item in venda.itens]
     response = client_api.get(
-        '/relatorios/produtos-vendidos',
+        '/relatorios/vendas/produtos-vendidos',
         params=periodo,
         headers={'Authorization': f'Bearer {token_admin}'},
     )
@@ -86,7 +86,7 @@ def test_relatorio_estoque_baixo_api(client_api, token_admin, produto_db):
     )
 
     response = client_api.get(
-        '/relatorios/estoque-limite',
+        '/relatorios/estoque/baixo',
         params={'limite': produto_db.quantidade},
         headers={'Authorization': f'Bearer {token_admin}'},
     )
@@ -107,7 +107,7 @@ def test_relatorio_venda_resumo_sem_permissao_retornar_403(
 ):
     periodo = {'inicio': '2026-01-01', 'fim': '2026-12-31'}
     response = client_api.get(
-        '/relatorios/venda-resumo',
+        '/relatorios/vendas/resumo',
         params=periodo,
         headers={'Authorization': f'Bearer {token_funcionario}'},
     )
@@ -121,7 +121,7 @@ def test_relatorio_mais_vendidos_sem_permissao_retornar_403(
 ):
     periodo = {'inicio': '2026-01-01', 'fim': '2026-12-31'}
     response = client_api.get(
-        '/relatorios/produtos-vendidos',
+        '/relatorios/vendas/produtos-vendidos',
         params=periodo,
         headers={'Authorization': f'Bearer {token_funcionario}'},
     )
@@ -144,7 +144,7 @@ def test_relatorio_estoque_baixo_sem_permissao_retornar_403(
     client_api, token_funcionario
 ):
     response = client_api.get(
-        '/relatorios/estoque-limite',
+        '/relatorios/estoque/baixo',
         params={'limite': 10},
         headers={'Authorization': f'Bearer {token_funcionario}'},
     )

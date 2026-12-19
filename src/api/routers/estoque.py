@@ -18,7 +18,7 @@ router = APIRouter(prefix='/estoque', tags=['estoque'])
 
 
 @router.post(
-    '/{id_produto}/entrada',
+    '/produtos/{id_produto}/entrada',
     response_model=MovimentacaoEstoque,
     status_code=HTTPStatus.CREATED,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.ESTOQUE_AJUSTAR.value))],
@@ -29,7 +29,6 @@ def entrada_estoque(
     dados: ModificarEstoqueEntrada,
     service: EstoqueServiceDep,
 ) -> Movimentacao:
-
     movimentacao = service.dar_entrada(
         usuario_logado, id_produto, dados.quantidade, dados.motivo
     )
@@ -38,7 +37,7 @@ def entrada_estoque(
 
 
 @router.post(
-    '/{id_produto}/saida',
+    '/produtos/{id_produto}/saida',
     response_model=MovimentacaoEstoque,
     status_code=HTTPStatus.CREATED,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.ESTOQUE_AJUSTAR.value))],
@@ -49,7 +48,6 @@ def saida_estoque(
     dados: ModificarEstoqueSaida,
     service: EstoqueServiceDep,
 ) -> Movimentacao:
-
     movimentacao = service.dar_saida(
         usuario_logado, id_produto, dados.quantidade, dados.motivo
     )
@@ -58,12 +56,13 @@ def saida_estoque(
 
 
 @router.get(
-    '/listar',
+    '/movimentacoes',
     response_model=ListarMovimentacao,
     dependencies=[
         Depends(solicitar_permissao(PermissaoCodigo.MOVIMENTACAO_LISTAR.value))
     ],
 )
-def listar_movimentacao(service: EstoqueServiceDep):
+def listar_movimentacao(service: EstoqueServiceDep) -> dict[str, list[Movimentacao]]:
     movimentacoes = service.listar_movimentacoes()
+
     return {'movimentacoes': movimentacoes}

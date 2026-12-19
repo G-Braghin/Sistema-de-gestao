@@ -7,7 +7,7 @@ from pydantic import PositiveInt
 from src.api.dependencies.seguranca import UsuarioLogado, solicitar_permissao
 from src.api.dependencies.services import VendaServiceDep
 from src.api.schemas.venda import (
-    VendaItem,
+    VendaCriar,
     VendaLista,
     VendaResponse,
     VendaResumoFiltro,
@@ -20,19 +20,18 @@ router = APIRouter(prefix='/vendas', tags=['vendas'])
 
 
 @router.post(
-    '/{id_cliente}/vender',
+    '',
     response_model=VendaResponse,
     status_code=HTTPStatus.CREATED,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.VENDA_CRIAR.value))],
 )
 def realizar_venda(
     usuario_logado: UsuarioLogado,
-    id_cliente: PositiveInt,
-    itens: list[VendaItem],
+    dados: VendaCriar,
     service: VendaServiceDep,
 ) -> Venda:
-    itens_dict = [item.model_dump() for item in itens]
-    venda = service.realizar_venda(usuario_logado, id_cliente, itens_dict)
+    itens = [item.model_dump() for item in dados.itens]
+    venda = service.realizar_venda(usuario_logado, dados.id_cliente, itens)
 
     return venda
 
@@ -40,7 +39,7 @@ def realizar_venda(
 @router.post(
     '/{id_venda}/cancelar',
     response_model=VendaResponse,
-    status_code=HTTPStatus.CREATED,
+    status_code=HTTPStatus.OK,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.VENDA_CANCELAR.value))],
 )
 def cancelar_venda(
@@ -52,7 +51,7 @@ def cancelar_venda(
 
 
 @router.get(
-    '/listar',
+    '',
     response_model=VendaLista,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.VENDA_LISTAR.value))],
 )
@@ -71,7 +70,7 @@ def listar_resumo(
 
 
 @router.get(
-    '/{id_venda}/listar-detalhe',
+    '/{id_venda}',
     response_model=VendaResponse,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.VENDA_VISUALIZAR.value))],
 )

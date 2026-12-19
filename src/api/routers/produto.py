@@ -18,7 +18,7 @@ router = APIRouter(prefix='/produtos', tags=['produtos'])
 
 
 @router.post(
-    '/cadastro',
+    '',
     response_model=ProdutoInfo,
     status_code=HTTPStatus.CREATED,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PRODUTO_CRIAR.value))],
@@ -30,7 +30,7 @@ def cadastrar_produto(dados: ProdutoCadastro, service: ProdutoServiceDep) -> Pro
 
 
 @router.patch(
-    '/{id_produto}/atualizar',
+    '/{id_produto}',
     response_model=ProdutoInfo,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PRODUTO_EDITAR.value))],
 )
@@ -45,7 +45,7 @@ def atualizar_info(
 
 
 @router.get(
-    '/listar',
+    '',
     response_model=ListarProdutos,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PRODUTO_LISTAR.value))],
 )

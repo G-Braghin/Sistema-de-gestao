@@ -13,6 +13,7 @@ from src.api.schemas.relatorio import (
     RelatorioVendaRes,
 )
 from src.dtos.produtos_vendidos_resumo import ProdutosVendidosResumo
+from src.dtos.relatorio_estoque_resumo import RelatorioEstoqueResumo
 from src.dtos.relatorio_venda_resumo import RelatorioVendaResumo
 from src.enums import PermissaoCodigo
 from src.models import Produto
@@ -26,7 +27,7 @@ router = APIRouter(prefix='/relatorios', tags=['relatorios'])
 
 
 @router.get(
-    '/venda-resumo',
+    '/vendas/resumo',
     response_model=RelatorioVendaRes,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.RELATORIO_LISTAR.value))],
 )
@@ -39,7 +40,7 @@ def relatorio_resumo_venda(
 
 
 @router.get(
-    '/produtos-vendidos',
+    '/vendas/produtos-vendidos',
     response_model=ListaProdutosVendidos,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.RELATORIO_LISTAR.value))],
 )
@@ -56,13 +57,13 @@ def relatorio_produtos_mais_vendidos(
     response_model=RelatorioEstoqueRes,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.RELATORIO_LISTAR.value))],
 )
-def relatorio_estoque(service: EstoqueServiceDep):
+def relatorio_estoque(service: EstoqueServiceDep) -> RelatorioEstoqueResumo:
     relatorio = service.relatorio_estoque()
     return relatorio
 
 
 @router.get(
-    '/estoque-limite',
+    '/estoque/baixo',
     response_model=ListarProdutos,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.RELATORIO_LISTAR.value))],
 )
@@ -75,7 +76,7 @@ def relatorio_estoque_baixo(
 
 
 @router.get(
-    '/venda-resumo/exportar',
+    '/vendas/resumo/exportar',
     dependencies=[
         Depends(solicitar_permissao(PermissaoCodigo.RELATORIO_EXPORTAR.value))
     ],
@@ -94,7 +95,7 @@ def exportar_venda_resumo(
 
 
 @router.get(
-    '/produtos-vendidos/exportar',
+    '/vendas/produtos-vendidos/exportar',
     dependencies=[
         Depends(solicitar_permissao(PermissaoCodigo.RELATORIO_EXPORTAR.value))
     ],
