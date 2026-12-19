@@ -2,6 +2,8 @@ from decimal import Decimal
 
 import pytest
 
+from src.core.exceptions import NotFoundError
+
 
 def test_cadastrar_produto_com_dados_validos_retorna_produto(
     product_service, product_repository_mock, produto
@@ -69,7 +71,7 @@ def test_atualizar_info_produto_inexistente_retorna_erro(
 ):
     product_repository_mock.buscar_por_id_para_atualizar.return_value = None
 
-    with pytest.raises(LookupError, match='Produto nao encontrado'):
+    with pytest.raises(NotFoundError, match='Produto nao encontrado'):
         product_service.atualizar(id_produto=999999, nome='Teclado')
 
     product_repository_mock.atualizar.assert_not_called()

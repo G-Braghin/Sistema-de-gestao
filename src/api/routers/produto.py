@@ -1,6 +1,6 @@
 from http import HTTPStatus
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import PositiveInt
 
 from src.api.dependencies.seguranca import solicitar_permissao
@@ -25,6 +25,7 @@ router = APIRouter(prefix='/produtos', tags=['produtos'])
 )
 def cadastrar_produto(dados: ProdutoCadastro, service: ProdutoServiceDep) -> Produto:
     produto = service.cadastrar_produto(dados.nome, dados.preco)
+
     return produto
 
 
@@ -38,13 +39,9 @@ def atualizar_info(
     dados: ProdutoAtualizar,
     service: ProdutoServiceDep,
 ) -> Produto:
-    try:
-        produto = service.atualizar(id_produto, nome=dados.nome, preco=dados.preco)
-        return produto
-    except LookupError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
-        ) from erro
+    produto = service.atualizar(id_produto, nome=dados.nome, preco=dados.preco)
+
+    return produto
 
 
 @router.get(
@@ -54,4 +51,5 @@ def atualizar_info(
 )
 def listar_produto(service: ProdutoServiceDep) -> dict[str, list[Produto]]:
     produtos = service.listar_produtos()
+
     return {'produtos': produtos}

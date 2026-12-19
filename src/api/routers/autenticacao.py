@@ -24,17 +24,7 @@ def login(credenciais: OAuth2Form, autenticacao: AutenticacaoServiceDep) -> Toke
             status_code=HTTPStatus.UNAUTHORIZED, detail='Credenciais inválidas.'
         ) from erro
 
-    try:
-        usuario = autenticacao.autenticar(id_usuario, credenciais.password)
+    usuario = autenticacao.autenticar(id_usuario, credenciais.password)
+    token = criar_token(usuario.id)
 
-        token = criar_token(usuario.id)
-        return Token(access_token=token, token_type='Bearer')
-
-    except ValueError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.UNAUTHORIZED, detail=str(erro)
-        ) from erro
-    except PermissionError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.FORBIDDEN, detail=str(erro)
-        ) from erro
+    return Token(access_token=token, token_type='Bearer')

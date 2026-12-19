@@ -2,6 +2,14 @@ from http import HTTPStatus
 
 import pytest
 
+from src.core.exceptions import (
+    BusinessRuleError,
+    ConflictError,
+    NotFoundError,
+    PermissionDeniedError,
+    ValidationError,
+)
+
 
 def test_criar_papel_api(client_api, token_admin):
     response = client_api.post(
@@ -25,11 +33,11 @@ def test_criar_papel_api(client_api, token_admin):
 @pytest.mark.parametrize(
     ('erro', 'mensagem', 'status'),
     [
-        (ValueError, 'Papel ja existe.', HTTPStatus.UNPROCESSABLE_CONTENT),
-        (PermissionError, 'Sem permissao...', HTTPStatus.FORBIDDEN),
+        (ConflictError, 'Papel ja existe.', HTTPStatus.CONFLICT),
+        (PermissionDeniedError, 'Sem permissao...', HTTPStatus.FORBIDDEN),
     ],
 )
-def test_criar_papel_retorna_422_se_service_retorna_value_error(
+def test_criar_papel_retorna_erro_customizado(
     client_api, mock_rbac_service_api, token_admin, erro, mensagem, status
 ):
     mock_rbac_service_api.criar_papel.side_effect = erro(mensagem)
@@ -86,8 +94,8 @@ def test_buscar_papel_detalhes_api(client_api, token_admin, papel_gerente):
 @pytest.mark.parametrize(
     ('erro', 'mensagem', 'status'),
     [
-        (LookupError, 'Papel nao encontrado.', HTTPStatus.NOT_FOUND),
-        (PermissionError, 'Sem permissao...', HTTPStatus.FORBIDDEN),
+        (NotFoundError, 'Papel nao encontrado.', HTTPStatus.NOT_FOUND),
+        (PermissionDeniedError, 'Sem permissao...', HTTPStatus.FORBIDDEN),
     ],
 )
 def test_buscar_papel_detalhes_service_retorna_erro(
@@ -116,8 +124,12 @@ def test_deletar_papel_api(client_api, token_admin, papel_gerente):
 @pytest.mark.parametrize(
     ('erro', 'mensagem', 'status'),
     [
-        (LookupError, 'Papel nao encontrado', HTTPStatus.NOT_FOUND),
-        (PermissionError, 'Papel protegido pelo sistema', HTTPStatus.FORBIDDEN),
+        (NotFoundError, 'Papel nao encontrado', HTTPStatus.NOT_FOUND),
+        (
+            BusinessRuleError,
+            'Papel protegido pelo sistema',
+            HTTPStatus.UNPROCESSABLE_CONTENT,
+        ),
     ],
 )
 def test_deletar_papel_service_retornar_erro(
@@ -149,9 +161,9 @@ def test_editar_permissoes_api(client_api, token_admin, papel_gerente):
 @pytest.mark.parametrize(
     ('erro', 'mensagem', 'status'),
     [
-        (ValueError, 'Permissoes duplicadas', HTTPStatus.UNPROCESSABLE_CONTENT),
-        (LookupError, 'Papel nao encontrado', HTTPStatus.NOT_FOUND),
-        (PermissionError, 'Papel protegido pelo sistema', HTTPStatus.FORBIDDEN),
+        (ValidationError, 'Permissoes duplicadas', HTTPStatus.UNPROCESSABLE_CONTENT),
+        (NotFoundError, 'Papel nao encontrado', HTTPStatus.NOT_FOUND),
+        (PermissionDeniedError, 'Papel protegido pelo sistema', HTTPStatus.FORBIDDEN),
     ],
 )
 def test_editar_permissoes_service_retornar_erro(
@@ -188,12 +200,16 @@ def test_editar_info_papel_api(client_api, token_admin, papel_gerente):
     ('erro', 'mensagem', 'status'),
     [
         (
-            ValueError,
+            BusinessRuleError,
             'Informe ao menos um campo para editar',
             HTTPStatus.UNPROCESSABLE_CONTENT,
         ),
-        (LookupError, 'Papel nao encontrado', HTTPStatus.NOT_FOUND),
-        (PermissionError, 'Papel protegido pelo sistema', HTTPStatus.FORBIDDEN),
+        (NotFoundError, 'Papel nao encontrado', HTTPStatus.NOT_FOUND),
+        (
+            BusinessRuleError,
+            'Papel protegido pelo sistema',
+            HTTPStatus.UNPROCESSABLE_CONTENT,
+        ),
     ],
 )
 def test_editar_info_papel_service_retorna_erro(

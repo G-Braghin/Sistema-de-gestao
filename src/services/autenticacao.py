@@ -1,5 +1,6 @@
 from pwdlib import PasswordHash
 
+from src.core.exceptions import AuthenticationError, PermissionDeniedError
 from src.repositories.usuario import UsuarioRepository
 
 
@@ -21,9 +22,9 @@ class AutenticacaoService:
 
         usuario = self.usuario_repository.buscar_por_id(id_usuario)
         if not usuario or not self.verificar_senha(senha, usuario.senha):
-            raise ValueError('ID ou Senha Invalidos.')
+            raise AuthenticationError('ID ou Senha Invalidos.')
 
         if not usuario.ativo:
-            raise PermissionError('Usuário inativo.')
+            raise PermissionDeniedError('Usuário inativo.')
 
         return usuario

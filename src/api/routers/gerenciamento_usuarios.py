@@ -1,7 +1,7 @@
 from http import HTTPStatus
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from pydantic import PositiveInt
 
 from src.api.dependencies.seguranca import UsuarioLogado, solicitar_permissao
@@ -38,6 +38,7 @@ def cadastrar_usuario(
         dados_cadastro.senha,
         dados_cadastro.papeis_ids,
     )
+
     return novo_usuario
 
 
@@ -52,6 +53,7 @@ def listar_usuario(
     service: UsuarioServiceDep,
 ) -> dict[str, list]:
     usuarios = service.listar_usuarios(usuario_logado, filtro_usuario.ativo)
+
     return {'usuarios': usuarios}
 
 
@@ -68,23 +70,11 @@ def atualizar_status(
     dados: AtualizarStatus,
     service: UsuarioServiceDep,
 ) -> dict[str, str]:
-    try:
-        usuario = service.atualizar_status(usuario_logado, id_usuario, dados.ativo)
-        status = 'ativado' if usuario.ativo else 'desativado'
 
-        return {'mensagem': f'Usuario {usuario.nome} {status} com sucesso.'}
-    except ValueError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.UNPROCESSABLE_CONTENT, detail=str(erro)
-        ) from erro
-    except LookupError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
-        ) from erro
-    except PermissionError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.FORBIDDEN, detail=str(erro)
-        ) from erro
+    usuario = service.atualizar_status(usuario_logado, id_usuario, dados.ativo)
+    status = 'ativado' if usuario.ativo else 'desativado'
+
+    return {'mensagem': f'Usuario {usuario.nome} {status} com sucesso.'}
 
 
 @router.patch(
@@ -100,17 +90,9 @@ def resetar_senha(
     dados: ResetarSenha,
     service: UsuarioServiceDep,
 ) -> dict[str, str]:
-    try:
-        usuario = service.resetar_senha(usuario_logado, id_usuario, dados.nova_senha)
-        return {'mensagem': f'Senha de {usuario.nome} redefinida com sucesso.'}
-    except LookupError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
-        ) from erro
-    except PermissionError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.FORBIDDEN, detail=str(erro)
-        ) from erro
+    usuario = service.resetar_senha(usuario_logado, id_usuario, dados.nova_senha)
+
+    return {'mensagem': f'Senha de {usuario.nome} redefinida com sucesso.'}
 
 
 @router.put(
@@ -124,18 +106,6 @@ def atribuir_papeis(
     dados: UsuarioAtualizarPapel,
     service: UsuarioServiceDep,
 ) -> dict[str, str]:
-    try:
-        usuario = service.atribuir_papel(usuario_logado, id_usuario, dados.papeis_ids)
-        return {'mensagem': f'Papel atribuido a {usuario.nome} com sucesso.'}
-    except ValueError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.UNPROCESSABLE_CONTENT, detail=str(erro)
-        ) from erro
-    except LookupError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
-        ) from erro
-    except PermissionError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.FORBIDDEN, detail=str(erro)
-        ) from erro
+    usuario = service.atribuir_papel(usuario_logado, id_usuario, dados.papeis_ids)
+
+    return {'mensagem': f'Papel atribuido a {usuario.nome} com sucesso.'}

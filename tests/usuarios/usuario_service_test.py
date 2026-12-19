@@ -1,5 +1,12 @@
 import pytest
 
+from src.core.exceptions import (
+    AuthenticationError,
+    BusinessRuleError,
+    ConflictError,
+    NotFoundError,
+    ValidationError,
+)
 from src.models import Papel
 
 
@@ -105,7 +112,7 @@ def test_atualizar_status_rejeita_status_inalterado(
 
     user_repository_mock.buscar_por_id_detalhes.return_value = usuario
 
-    with pytest.raises(ValueError, match=mensagem):
+    with pytest.raises(ConflictError, match=mensagem):
         user_service.atualizar_status(user_gerente, usuario.id, status_solicitado)
 
     assert usuario.ativo is status_inicial
@@ -130,14 +137,16 @@ def test_atualizar_senha_rejeita_senha_atual_incorreta(
     user_repository_mock.buscar_por_id.return_value = usuario
     user_auth_mock.verificar_senha.return_value = False
 
-    with pytest.raises(ValueError, match='Senha atual incorreta'):
+    with pytest.raises(AuthenticationError, match='Senha atual incorreta'):
         user_service.atualizar_senha_usuario(usuario, 'senha-incorreta', 'senha-nova')
 
 
 def test_atualizar_senha_rejeita_nova_senha_igual_a_atual(user_service, usuario):
     senha_hash_original = usuario.senha
 
-    with pytest.raises(ValueError, match='A nova senha nao pode ser igual a atual'):
+    with pytest.raises(
+        ValidationError, match='A nova senha nao pode ser igual a atual'
+    ):
         user_service.atualizar_senha_usuario(usuario, 'senha-atual', 'senha-atual')
     assert usuario.senha == senha_hash_original
 
@@ -224,25 +233,27 @@ def test_atribuir_papel(
 
 def test_verificar_usuario_nao_encontrado(user_service):
     usuario_alvo = None
-    with pytest.raises(LookupError, match='Usuário não encontrado.'):
+    with pytest.raises(NotFoundError, match='Usuário não encontrado.'):
         user_service._verificar_usuario(usuario_alvo)
 
 
 def test_verificar_usuario_protegido(user_service, usuario):
     usuario.protegido = True
-    with pytest.raises(PermissionError, match='Usuario protegido pelo sistema.'):
+    with pytest.raises(BusinessRuleError, match='Usuario protegido pelo sistema.'):
         user_service._verificar_usuario(usuario)
 
 
 def test_verificar_usuario_tenta_alterar_propria_conta(user_service, usuario):
     usuario.id = 9
-    with pytest.raises(ValueError, match='Nao e possivel modificar a propria conta.'):
+    with pytest.raises(
+        BusinessRuleError, match='Nao e possivel modificar a propria conta.'
+    ):
         user_service._verificar_usuario(usuario_alvo=usuario, usuario_logado=usuario)
 
 
 def test_buscar_papeis_duplicatos(user_service, papel_funcionario, papel_gerente):
     papeis_ids = [papel_funcionario.id, papel_funcionario.id, papel_gerente.id]
-    with pytest.raises(ValueError, match='Existem papeis duplicados.'):
+    with pytest.raises(ValidationError, match='Existem papeis duplicados.'):
         user_service._buscar_papeis(papeis_ids)
 
 
@@ -250,6 +261,6 @@ def test_buscar_papeis_nao_encontrados(user_service, mock_rbac_repo):
     papeis_ids = [9]
     mock_rbac_repo.buscar_papeis_ids.return_value = []
     with pytest.raises(
-        LookupError, match='Um ou mais papeis informados nao foram encontrados.'
+        NotFoundError, match='Um ou mais papeis informados nao foram encontrados.'
     ):
         user_service._buscar_papeis(papeis_ids)

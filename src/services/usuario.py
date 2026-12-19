@@ -1,3 +1,11 @@
+from src.core.exceptions import (
+    AuthenticationError,
+    BusinessRuleError,
+    ConfigurationError,
+    ConflictError,
+    NotFoundError,
+    ValidationError,
+)
 from src.models import Papel, Usuario
 from src.repositories.rbac import RbacRepository
 from src.repositories.usuario import UsuarioRepository
@@ -59,9 +67,9 @@ class UsuarioService:
         if not self.autenticacao_service.verificar_senha(
             senha_atual, usuario_logado.senha
         ):
-            raise ValueError('Senha atual incorreta.')
+            raise AuthenticationError('Senha atual incorreta.')
         if senha_atual == nova_senha:
-            raise ValueError('A nova senha nao pode ser igual a atual.')
+            raise ValidationError('A nova senha nao pode ser igual a atual.')
 
         nova_senha_hash = self.autenticacao_service.gerar_senha_hash(nova_senha)
         usuario_logado.senha = nova_senha_hash
@@ -79,7 +87,7 @@ class UsuarioService:
         )
 
         if status_ativo == usuario_alvo.ativo:
-            raise ValueError(
+            raise ConflictError(
                 f'Usuario ja esta {"ativo." if status_ativo else "desativado."}'
             )
 
@@ -116,20 +124,20 @@ class UsuarioService:
         usuario_alvo: Usuario | None, usuario_logado: Usuario | None = None
     ) -> None:
         if not usuario_alvo:
-            raise LookupError('Usuário não encontrado.')
+            raise NotFoundError('Usuário não encontrado.')
         if usuario_alvo.protegido:
-            raise PermissionError('Usuario protegido pelo sistema.')
+            raise BusinessRuleError('Usuario protegido pelo sistema.')
         if usuario_logado and usuario_logado.id == usuario_alvo.id:
-            raise ValueError('Nao e possivel modificar a propria conta.')
+            raise BusinessRuleError('Nao e possivel modificar a propria conta.')
 
     def _buscar_papeis(self, papeis_ids: list[int]) -> list[Papel]:
         if len(papeis_ids) != len(set(papeis_ids)):
-            raise ValueError('Existem papeis duplicados.')
+            raise ValidationError('Existem papeis duplicados.')
 
         papeis = self.rbac_repo.buscar_papeis_ids(papeis_ids)
 
         if len(papeis) != len(set(papeis_ids)):
-            raise LookupError('Um ou mais papeis informados nao foram encontrados.')
+            raise NotFoundError('Um ou mais papeis informados nao foram encontrados.')
 
         return papeis
 
@@ -139,7 +147,7 @@ class UsuarioService:
 
         settings = Settings()
         if not settings.SENHA_ADMIN or not settings.SENHA_ADMIN.strip():
-            raise ValueError('SENHA_ADMIN nao configurada no .env')
+            raise ConfigurationError('SENHA_ADMIN nao configurada no .env')
 
         senha_hash = self.autenticacao_service.gerar_senha_hash(settings.SENHA_ADMIN)
         admin_padrao = Usuario(

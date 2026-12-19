@@ -1,3 +1,9 @@
+from src.core.exceptions import (
+    BusinessRuleError,
+    ConflictError,
+    NotFoundError,
+    ValidationError,
+)
 from src.enums import PermissaoCodigo
 from src.models import Papel, Permissao, Usuario
 from src.repositories.rbac import RbacRepository
@@ -18,7 +24,7 @@ class RbacService:
         permissoes_ids: list[int],
     ) -> Papel:
         if self.repository.buscar_papel_nome(nome):
-            raise ValueError('Ja existe um papel com este nome.')
+            raise ConflictError('Ja existe um papel com este nome.')
 
         self.hierarquia.verificar_criacao_papel(usuario_logado, nivel)
 
@@ -40,7 +46,7 @@ class RbacService:
         papel = self.repository.buscar_papel_com_permissoes(papel_id)
 
         if papel is None:
-            raise LookupError('Papel nao encontrado no banco.')
+            raise NotFoundError('Papel nao encontrado no banco.')
         self.hierarquia.verificar_hierarquia_papel(usuario_logado, papel)
 
         return papel
@@ -75,7 +81,7 @@ class RbacService:
         nivel: int | None = None,
     ) -> Papel:
         if nome is None and descricao is None and nivel is None:
-            raise ValueError('Informe ao menos um campo para editar')
+            raise BusinessRuleError('Informe ao menos um campo para editar')
 
         papel = self._buscar_e_verificar_papel(usuario_logado, papel_id)
 
@@ -85,7 +91,7 @@ class RbacService:
         if nome is not None and nome != papel.nome:
             outro_papel = self.repository.buscar_papel_nome(nome)
             if outro_papel is not None:
-                raise ValueError('Ja existe um papel com esse nome.')
+                raise ConflictError('Ja existe um papel com esse nome.')
             papel.nome = nome
 
         if descricao is not None:
@@ -96,20 +102,20 @@ class RbacService:
     @staticmethod
     def _verificar_papel(papel: Papel) -> None:
         if papel is None:
-            raise LookupError('Papel nao encontrado.')
+            raise NotFoundError('Papel nao encontrado.')
         if papel.protegido:
-            raise PermissionError('Papel protegido pelo sistema.')
+            raise BusinessRuleError('Papel protegido pelo sistema.')
 
     def _buscar_verificar_permissoes(
         self, permissoes_ids: list[int]
     ) -> list[Permissao]:
         if len(permissoes_ids) != len(set(permissoes_ids)):
-            raise ValueError('Existem permissoes duplicadas.')
+            raise ValidationError('Existem permissoes duplicadas.')
 
         permissoes = self.repository.buscar_permissoes_id(permissoes_ids)
 
         if len(permissoes) != len(set(permissoes_ids)):
-            raise LookupError('Uma ou mais permissoes nao foram encontradas.')
+            raise NotFoundError('Uma ou mais permissoes nao foram encontradas.')
 
         return permissoes
 

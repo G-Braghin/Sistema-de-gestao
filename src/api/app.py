@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 
+from src.api.exception_handlers import registrar_handlers
 from src.api.routers import (
     autenticacao,
     cliente,
@@ -13,6 +14,7 @@ from src.api.routers import (
 )
 
 app = FastAPI(title='Sistema de Gestao')
+registrar_handlers(app)
 
 app.include_router(autenticacao.router)
 app.include_router(usuarios.router)

@@ -2,6 +2,7 @@ from datetime import timezone
 from http import HTTPStatus
 from zoneinfo import ZoneInfo
 
+from src.core.exceptions import BusinessRuleError, NotFoundError
 from src.enums import StatusVenda
 
 
@@ -87,11 +88,11 @@ def test_listar_venda_detalhe_api(client_api, token_admin, venda):
             assert item['quantidade'] == venda_item.quantidade
 
 
-def test_realizar_venda_retorna_422_se_service_retornar_value_error(
+def test_realizar_venda_retorna_422_se_service_retornar_business_rule_error(
     client_api, token_admin, mock_venda_service_api
 ):
     itens = [{'id_produto': 1, 'quantidade': 1}]
-    mock_venda_service_api.realizar_venda.side_effect = ValueError(
+    mock_venda_service_api.realizar_venda.side_effect = BusinessRuleError(
         'Cliente desativado.'
     )
 
@@ -105,11 +106,11 @@ def test_realizar_venda_retorna_422_se_service_retornar_value_error(
     assert response.json() == {'detail': 'Cliente desativado.'}
 
 
-def test_realizar_venda_retorna_404_se_service_retornar_lookup_error(
+def test_realizar_venda_retorna_404_se_service_retornar_not_found_error(
     client_api, token_admin, mock_venda_service_api
 ):
     itens = [{'id_produto': 1, 'quantidade': 1}]
-    mock_venda_service_api.realizar_venda.side_effect = LookupError(
+    mock_venda_service_api.realizar_venda.side_effect = NotFoundError(
         'Cliente nao encontrado.'
     )
 
@@ -123,10 +124,10 @@ def test_realizar_venda_retorna_404_se_service_retornar_lookup_error(
     assert response.json() == {'detail': 'Cliente nao encontrado.'}
 
 
-def test_cancelar_venda_retorna_404_se_service_retornar_lookup_error(
+def test_cancelar_venda_retorna_404_se_service_retornar_not_found_error(
     client_api, token_admin, mock_venda_service_api
 ):
-    mock_venda_service_api.cancelar_venda.side_effect = LookupError(
+    mock_venda_service_api.cancelar_venda.side_effect = NotFoundError(
         'Venda nao encontrado.'
     )
 
@@ -159,10 +160,10 @@ def test_listar_venda_resumo_sem_permissao_retorna_403(client_api, token_funcion
     assert response.json() == {'detail': 'Operacao nao permitida.'}
 
 
-def test_listar_venda_detalhe_retorna_404_se_service_retornar_lookup_error(
+def test_listar_venda_detalhe_retorna_404_se_service_retornar_not_found_error(
     client_api, token_admin, mock_venda_service_api
 ):
-    mock_venda_service_api.listar_venda_itens.side_effect = LookupError(
+    mock_venda_service_api.listar_venda_itens.side_effect = NotFoundError(
         'Venda nao encontrada.'
     )
 

@@ -1,3 +1,4 @@
+from src.core.exceptions import BusinessRuleError, NotFoundError
 from src.dtos.relatorio_estoque_resumo import RelatorioEstoqueResumo
 from src.enums import MotivoMovimentacao, TipoMovimentacao
 from src.models import Movimentacao, Produto, Usuario
@@ -15,34 +16,6 @@ class EstoqueService:
     ):
         self.produto_repository = produto_repository
         self.movimentacao_repository = movimentacao_repository
-
-    def _procurar_produto(self, id_produto: int):
-        produto = self.produto_repository.buscar_por_id_para_atualizar(id_produto)
-        if not produto:
-            raise LookupError(PRODUTO_NAO_ENCONTRADO)
-
-        return produto
-
-    def _registrar_movimentacao(  # ruff: ignore[too-many-arguments, too-many-positional-arguments]
-        self,
-        usuario_logado: Usuario,
-        produto: Produto,
-        quantidade: int,
-        tipo: TipoMovimentacao,
-        motivo: MotivoMovimentacao,
-        id_venda: int | None = None,
-    ) -> Movimentacao:
-
-        movimentacao = Movimentacao(
-            id_produto=produto.id,
-            id_usuario=usuario_logado.id,
-            tipo_movimentacao=tipo,
-            quantidade=quantidade,
-            motivo=motivo,
-            id_venda=id_venda,
-        )
-
-        return self.movimentacao_repository.criar(movimentacao)
 
     def dar_entrada(
         self,
@@ -81,7 +54,9 @@ class EstoqueService:
         produto = self._procurar_produto(id_produto)
 
         if saida_estoque > produto.quantidade:
-            raise ValueError(f'Estoque indisponivel! Disponivel {produto.quantidade}.')
+            raise BusinessRuleError(
+                f'Estoque indisponivel! Disponivel {produto.quantidade}.'
+            )
 
         produto.quantidade -= saida_estoque
         self.produto_repository.atualizar(produto)
@@ -129,3 +104,31 @@ class EstoqueService:
         produtos_limite.sort(key=lambda produto: (produto.quantidade, produto.nome))
 
         return produtos_limite
+
+    def _procurar_produto(self, id_produto: int) -> Produto:
+        produto = self.produto_repository.buscar_por_id_para_atualizar(id_produto)
+        if not produto:
+            raise NotFoundError(PRODUTO_NAO_ENCONTRADO)
+
+        return produto
+
+    def _registrar_movimentacao(  # ruff: ignore[too-many-arguments, too-many-positional-arguments]
+        self,
+        usuario_logado: Usuario,
+        produto: Produto,
+        quantidade: int,
+        tipo: TipoMovimentacao,
+        motivo: MotivoMovimentacao,
+        id_venda: int | None = None,
+    ) -> Movimentacao:
+
+        movimentacao = Movimentacao(
+            id_produto=produto.id,
+            id_usuario=usuario_logado.id,
+            tipo_movimentacao=tipo,
+            quantidade=quantidade,
+            motivo=motivo,
+            id_venda=id_venda,
+        )
+
+        return self.movimentacao_repository.criar(movimentacao)

@@ -1,6 +1,6 @@
 from http import HTTPStatus
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import PositiveInt
 
 from src.api.dependencies.seguranca import UsuarioLogado, solicitar_permissao
@@ -29,15 +29,12 @@ def entrada_estoque(
     dados: ModificarEstoqueEntrada,
     service: EstoqueServiceDep,
 ) -> Movimentacao:
-    try:
-        movimentacao = service.dar_entrada(
-            usuario_logado, id_produto, dados.quantidade, dados.motivo
-        )
-        return movimentacao
-    except LookupError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
-        ) from erro
+
+    movimentacao = service.dar_entrada(
+        usuario_logado, id_produto, dados.quantidade, dados.motivo
+    )
+
+    return movimentacao
 
 
 @router.post(
@@ -52,19 +49,12 @@ def saida_estoque(
     dados: ModificarEstoqueSaida,
     service: EstoqueServiceDep,
 ) -> Movimentacao:
-    try:
-        movimentacao = service.dar_saida(
-            usuario_logado, id_produto, dados.quantidade, dados.motivo
-        )
-        return movimentacao
-    except ValueError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.BAD_REQUEST, detail=str(erro)
-        ) from erro
-    except LookupError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
-        ) from erro
+
+    movimentacao = service.dar_saida(
+        usuario_logado, id_produto, dados.quantidade, dados.motivo
+    )
+
+    return movimentacao
 
 
 @router.get(

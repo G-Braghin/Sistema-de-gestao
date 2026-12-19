@@ -87,7 +87,7 @@ def test_entrada_estoque_sem_permissao_retorna_403(client_api, token_funcionario
     assert response.json() == {'detail': 'Operacao nao permitida.'}
 
 
-def test_entrada_saida_retornar_400_se_service_retornar_value_error(
+def test_entrada_saida_retornar_422_se_service_retornar_business_rule_error(
     client_api, token_admin, produto_db
 ):
     response = client_api.post(
@@ -96,7 +96,7 @@ def test_entrada_saida_retornar_400_se_service_retornar_value_error(
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
-    assert response.status_code == HTTPStatus.BAD_REQUEST
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert response.json() == {
         'detail': f'Estoque indisponivel! Disponivel {produto_db.quantidade}.'
     }

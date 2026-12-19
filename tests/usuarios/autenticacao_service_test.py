@@ -1,5 +1,6 @@
 import pytest
 
+from src.core.exceptions import AuthenticationError, PermissionDeniedError
 from tests.usuarios.conftest import usuario_criar
 
 
@@ -35,7 +36,7 @@ def test_autenticar_rejeita_credenciais_invalidas(
 
     id_usuario = usuario.id if usuario_existe else usuario.id + 999
 
-    with pytest.raises(ValueError, match='ID ou Senha Invalidos'):
+    with pytest.raises(AuthenticationError, match='ID ou Senha Invalidos'):
         user_auth.autenticar(id_usuario, senha)
 
     user_repository_mock.buscar_por_id.assert_called_once()
@@ -47,5 +48,5 @@ def test_nao_autenticar_usuario_inativo(user_auth, user_repository_mock):
 
     user_repository_mock.buscar_por_id.return_value = usuario
 
-    with pytest.raises(PermissionError, match='Usuário inativo'):
+    with pytest.raises(PermissionDeniedError, match='Usuário inativo'):
         user_auth.autenticar(usuario.id, usuario.senha_limpa)

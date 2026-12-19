@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from src.core.exceptions import NotFoundError
 from src.models import Produto
 from src.repositories.produto import ProdutoRepository
 
@@ -11,7 +12,6 @@ class ProdutoService:
         self.produto_repository = produto_repository
 
     def cadastrar_produto(self, nome: str, preco: Decimal) -> Produto:
-
         novo_produto = Produto(
             nome=nome,
             preco=preco,
@@ -30,14 +30,12 @@ class ProdutoService:
         nome: str | None = None,
         preco: Decimal | None = None,
     ) -> Produto:
-
         produto = self.produto_repository.buscar_por_id_para_atualizar(id_produto)
         if produto is None:
-            raise LookupError(PRODUTO_NAO_ENCONTRADO)
+            raise NotFoundError(PRODUTO_NAO_ENCONTRADO)
 
         if nome is not None:
             produto.nome = nome
-
         if preco is not None:
             produto.preco = preco
 

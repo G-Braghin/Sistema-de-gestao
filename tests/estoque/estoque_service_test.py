@@ -2,6 +2,7 @@ from decimal import Decimal
 
 import pytest
 
+from src.core.exceptions import BusinessRuleError, NotFoundError
 from src.dtos.relatorio_estoque_resumo import RelatorioEstoqueResumo
 from src.enums import MotivoMovimentacao, TipoMovimentacao
 from src.models import Movimentacao, Produto
@@ -59,7 +60,7 @@ def test_alterar_estoque_produto_inexistente(
 ):
     mock_product_repository.buscar_por_id_para_atualizar.return_value = None
 
-    with pytest.raises(LookupError, match='Produto nao encontrado'):
+    with pytest.raises(NotFoundError, match='Produto nao encontrado'):
         getattr(estoque_service, operacao)(
             user_gerente,
             999999,
@@ -116,7 +117,7 @@ def test_dar_saida_com_estoque_insuficiente(
     produto.quantidade = quantidade_inicial
     mock_product_repository.buscar_por_id_para_atualizar.return_value = produto
 
-    with pytest.raises(ValueError, match='Estoque indisponivel'):
+    with pytest.raises(BusinessRuleError, match='Estoque indisponivel'):
         estoque_service.dar_saida(
             usuario_logado=user_gerente,
             id_produto=produto.id,

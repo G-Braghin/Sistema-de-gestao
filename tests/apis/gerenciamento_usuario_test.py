@@ -2,6 +2,13 @@ from http import HTTPStatus
 
 import pytest
 
+from src.core.exceptions import (
+    ConflictError,
+    NotFoundError,
+    PermissionDeniedError,
+    ValidationError,
+)
+
 
 def test_cadastrar_usuario_api(client_api, token_admin, papel_gerente):
     cadastro = {'nome': 'Bob', 'senha': 'senha', 'papeis_ids': [papel_gerente.id]}
@@ -103,10 +110,10 @@ def test_atualizar_status_usuario_inativo_para_ativo_api(
     }
 
 
-def test_atualizar_status_retorna_422_se_service_retornar_value_error(
+def test_atualizar_status_retorna_409_se_service_retornar_conflict_error(
     client_api, mock_usuario_service_api, token_admin
 ):
-    mock_usuario_service_api.atualizar_status.side_effect = ValueError(
+    mock_usuario_service_api.atualizar_status.side_effect = ConflictError(
         'Usuario ja esta ativo.'
     )
     response = client_api.patch(
@@ -115,14 +122,14 @@ def test_atualizar_status_retorna_422_se_service_retornar_value_error(
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
-    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
+    assert response.status_code == HTTPStatus.CONFLICT
     assert response.json() == {'detail': 'Usuario ja esta ativo.'}
 
 
-def test_atualizar_status_retorna_404_se_service_retornar_lookup_eroor(
+def test_atualizar_status_retorna_404_se_service_retornar_not_found_error(
     client_api, mock_usuario_service_api, token_admin
 ):
-    mock_usuario_service_api.atualizar_status.side_effect = LookupError(
+    mock_usuario_service_api.atualizar_status.side_effect = NotFoundError(
         'Usuario nao encontrado.'
     )
     response = client_api.patch(
@@ -160,10 +167,10 @@ def test_resetar_senha_de_funcionario_api(client_api, funcionario, token_admin):
     }
 
 
-def test_resetar_senha_retorna_404_se_service_retornar_lookup_error(
+def test_resetar_senha_retorna_404_se_service_retornar_not_found_error(
     client_api, mock_usuario_service_api, token_admin
 ):
-    mock_usuario_service_api.resetar_senha.side_effect = LookupError(
+    mock_usuario_service_api.resetar_senha.side_effect = NotFoundError(
         'ID nao encontrado.'
     )
     response = client_api.patch(
@@ -202,10 +209,14 @@ def test_atribuir_papeis_api(client_api, token_admin, funcionario, papel_gerente
 @pytest.mark.parametrize(
     ('erro', 'mensagem', 'status'),
     [
-        (ValueError, 'Papeis enviados duplicados.', HTTPStatus.UNPROCESSABLE_CONTENT),
-        (LookupError, 'Um ou mais papeis nao encontrados.', HTTPStatus.NOT_FOUND),
         (
-            PermissionError,
+            ValidationError,
+            'Papeis enviados duplicados.',
+            HTTPStatus.UNPROCESSABLE_CONTENT,
+        ),
+        (NotFoundError, 'Um ou mais papeis nao encontrados.', HTTPStatus.NOT_FOUND),
+        (
+            PermissionDeniedError,
             'Sem permissao para alterar papeis deste usuario',
             HTTPStatus.FORBIDDEN,
         ),

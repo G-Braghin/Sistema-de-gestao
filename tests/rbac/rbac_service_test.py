@@ -1,5 +1,11 @@
 import pytest
 
+from src.core.exceptions import (
+    BusinessRuleError,
+    ConflictError,
+    NotFoundError,
+    ValidationError,
+)
 from src.models import Papel
 
 
@@ -64,7 +70,7 @@ def test_criar_papel_ja_existente(rbac_service, mock_rbac_repo, papel, user_gere
 
     mock_rbac_repo.buscar_papel_nome.return_value = papel
 
-    with pytest.raises(ValueError, match='Ja existe um papel com este nome.'):
+    with pytest.raises(ConflictError, match='Ja existe um papel com este nome.'):
         rbac_service.criar_papel(
             user_gerente, papel.nome, papel.descricao, nivel=10, permissoes_ids=[]
         )
@@ -79,7 +85,7 @@ def test_criar_papel_com_permissao_inexistente(
     mock_rbac_repo.buscar_permissoes_id.return_value = []
 
     with pytest.raises(
-        LookupError, match='Uma ou mais permissoes nao foram encontradas.'
+        NotFoundError, match='Uma ou mais permissoes nao foram encontradas.'
     ):
         rbac_service.criar_papel(
             user_gerente,
@@ -177,7 +183,7 @@ def test_buscar_papel_detalhes_retorna_none(
 ):
     mock_rbac_repo.buscar_papel_com_permissoes.return_value = None
 
-    with pytest.raises(LookupError, match='Papel nao encontrado no banco.'):
+    with pytest.raises(NotFoundError, match='Papel nao encontrado no banco.'):
         rbac_service.buscar_papel_detalhes(user_gerente, 9)
 
     mock_hierarquia.verificar_hierarquia_papel.assert_not_called()
@@ -185,13 +191,13 @@ def test_buscar_papel_detalhes_retorna_none(
 
 def test_verificar_papel_nao_encontrado(rbac_service):
     papel = None
-    with pytest.raises(LookupError, match='Papel nao encontrado.'):
+    with pytest.raises(NotFoundError, match='Papel nao encontrado.'):
         rbac_service._verificar_papel(papel)
 
 
 def test_verificar_papel_protegido(rbac_service, papel):
     papel.protegido = True
-    with pytest.raises(PermissionError, match='Papel protegido pelo sistema.'):
+    with pytest.raises(BusinessRuleError, match='Papel protegido pelo sistema.'):
         rbac_service._verificar_papel(papel)
 
 
@@ -242,7 +248,7 @@ def test_editar_permissoes_com_permissoes_duplicadas(
     mock_rbac_repo.buscar_papel_com_permissoes.return_value = papel
     ids = [1, 1, 2, 3, 3]
 
-    with pytest.raises(ValueError, match='Existem permissoes duplicadas.'):
+    with pytest.raises(ValidationError, match='Existem permissoes duplicadas.'):
         rbac_service.editar_permissoes(user_gerente, papel.id, permissoes_ids=ids)
 
 
@@ -255,7 +261,7 @@ def test_editar_permissoes_ids_permissoes_nao_encontrados(
     mock_rbac_repo.buscar_permissoes_id.return_value = ids_encontrados
 
     with pytest.raises(
-        LookupError, match='Uma ou mais permissoes nao foram encontradas.'
+        NotFoundError, match='Uma ou mais permissoes nao foram encontradas.'
     ):
         rbac_service.editar_permissoes(user_gerente, papel.id, permissoes_ids=ids)
 
@@ -283,7 +289,9 @@ def test_editar_infos_papeis(
 
 
 def test_editar_infos_nada_informado(rbac_service, user_gerente):
-    with pytest.raises(ValueError, match='Informe ao menos um campo para editar'):
+    with pytest.raises(
+        BusinessRuleError, match='Informe ao menos um campo para editar'
+    ):
         rbac_service.editar_info_papel(user_gerente, 99)
 
 
@@ -295,7 +303,7 @@ def test_editar_infos_ja_existe(
     mock_rbac_repo.buscar_papel_com_permissoes.return_value = papel_editar
     mock_rbac_repo.buscar_papel_nome.return_value = papel
 
-    with pytest.raises(ValueError, match='Ja existe um papel com esse nome.'):
+    with pytest.raises(ConflictError, match='Ja existe um papel com esse nome.'):
         rbac_service.editar_info_papel(user_gerente, papel_editar.id, nome=papel.nome)
 
     mock_hierarquia.verificar_hierarquia_papel.assert_called_once_with(

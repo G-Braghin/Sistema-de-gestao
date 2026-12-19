@@ -1,5 +1,6 @@
 import re
 
+from src.core.exceptions import BusinessRuleError, ConflictError, NotFoundError
 from src.models import Cliente
 from src.repositories.cliente import ClienteRepository
 
@@ -11,25 +12,9 @@ class ClienteService:
     def __init__(self, cliente_repository: ClienteRepository):
         self.cliente_repository = cliente_repository
 
-    def _buscar_cliente_ativo(self, id_cliente: int) -> Cliente:
-        cliente = self.cliente_repository.buscar_por_id(id_cliente)
-
-        if cliente is None:
-            raise LookupError(CLIENTE_NAO_ENCONTRADO)
-
-        if not cliente.ativo:
-            raise ValueError(CLIENTE_NAO_ATIVO)
-
-        return cliente
-
     def buscar_cliente_cpf(self, cpf_cliente) -> Cliente:
         cliente = self.cliente_repository.buscar_por_cpf(cpf_cliente)
-        if not cliente:
-            raise LookupError(CLIENTE_NAO_ENCONTRADO)
-
-        if not cliente.ativo:
-            raise ValueError(CLIENTE_NAO_ATIVO)
-
+        self._verificar_cliente(cliente)
         return cliente
 
     def cadastrar_cliente(
@@ -40,7 +25,7 @@ class ClienteService:
 
         cliente_existente = self.cliente_repository.buscar_por_cpf(cpf)
         if cliente_existente:
-            raise ValueError('O CPF já está cadastrado.')
+            raise ConflictError('O CPF já está cadastrado.')
 
         novo_cliente = Cliente(
             nome=nome.strip(), cpf=cpf, telefone=telefone, endereco=endereco
@@ -81,10 +66,10 @@ class ClienteService:
         cliente = self.cliente_repository.buscar_por_id(id_cliente)
 
         if cliente is None:
-            raise LookupError(CLIENTE_NAO_ENCONTRADO)
+            raise NotFoundError(CLIENTE_NAO_ENCONTRADO)
 
         if cliente.ativo == status_ativo:
-            raise ValueError(
+            raise BusinessRuleError(
                 'Cliente ja esta ativo.'
                 if status_ativo
                 else 'Cliente ja esta desativado.'
@@ -93,3 +78,17 @@ class ClienteService:
         cliente_atualizado = self.cliente_repository.atualizar(cliente)
 
         return cliente_atualizado
+
+    def _buscar_cliente_ativo(self, id_cliente: int) -> Cliente:
+        cliente = self.cliente_repository.buscar_por_id(id_cliente)
+        self._verificar_cliente(cliente)
+
+        return cliente
+
+    @staticmethod
+    def _verificar_cliente(cliente):
+        if cliente is None:
+            raise NotFoundError(CLIENTE_NAO_ENCONTRADO)
+
+        if not cliente.ativo:
+            raise BusinessRuleError(CLIENTE_NAO_ATIVO)

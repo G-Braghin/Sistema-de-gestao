@@ -2,6 +2,12 @@ from http import HTTPStatus
 
 import pytest
 
+from src.core.exceptions import (
+    BusinessRuleError,
+    ConflictError,
+    NotFoundError,
+)
+
 
 def test_cadastrar_cliente_api(client_api, token_admin):
     response = client_api.post(
@@ -119,12 +125,12 @@ def test_listar_clientes_api(client_api, token_admin, cliente_db):
     ]
 
 
-def test_cadastrar_cliente_retorna_422_se_service_retornar_value_error(
+def test_cadastrar_cliente_retorna_409_se_service_retornar_conflict_error(
     client_api,
     token_admin,
     mock_cliente_service_api,
 ):
-    mock_cliente_service_api.cadastrar_cliente.side_effect = ValueError(
+    mock_cliente_service_api.cadastrar_cliente.side_effect = ConflictError(
         'CPF ja existe no sistema.'
     )
 
@@ -139,15 +145,15 @@ def test_cadastrar_cliente_retorna_422_se_service_retornar_value_error(
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
-    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
+    assert response.status_code == HTTPStatus.CONFLICT
     assert response.json() == {'detail': 'CPF ja existe no sistema.'}
 
 
-def test_buscar_cliente_retorna_422_se_service_retornar_value_error(
+def test_buscar_cliente_retorna_422_se_service_retornar_business_rule_error(
     client_api, token_admin, mock_cliente_service_api
 ):
 
-    mock_cliente_service_api.buscar_cliente_cpf.side_effect = ValueError(
+    mock_cliente_service_api.buscar_cliente_cpf.side_effect = BusinessRuleError(
         'Cliente inativo.'
     )
 
@@ -161,10 +167,10 @@ def test_buscar_cliente_retorna_422_se_service_retornar_value_error(
     assert response.json() == {'detail': 'Cliente inativo.'}
 
 
-def test_buscar_cliente_retorna_404_se_service_retornar_lookup_error(
+def test_buscar_cliente_retorna_404_se_service_retornar_not_found_error(
     client_api, token_admin, mock_cliente_service_api
 ):
-    mock_cliente_service_api.buscar_cliente_cpf.side_effect = LookupError(
+    mock_cliente_service_api.buscar_cliente_cpf.side_effect = NotFoundError(
         'Cliente nao encontrado'
     )
 
@@ -178,10 +184,12 @@ def test_buscar_cliente_retorna_404_se_service_retornar_lookup_error(
     assert response.json() == {'detail': 'Cliente nao encontrado'}
 
 
-def test_atualizar_cliente_retorna_422_se_service_retornar_value_error(
+def test_atualizar_cliente_retorna_422_se_service_retornar_business_rule_error(
     client_api, token_admin, mock_cliente_service_api
 ):
-    mock_cliente_service_api.atualizar.side_effect = ValueError('Cliente inativo.')
+    mock_cliente_service_api.atualizar.side_effect = BusinessRuleError(
+        'Cliente inativo.'
+    )
 
     response = client_api.patch(
         '/clientes/10/atualizar-info',
@@ -193,10 +201,10 @@ def test_atualizar_cliente_retorna_422_se_service_retornar_value_error(
     assert response.json() == {'detail': 'Cliente inativo.'}
 
 
-def test_atualizar_cliente_retorna_404_se_service_retornar_lookup_error(
+def test_atualizar_cliente_retorna_404_se_service_retornar_not_found_error(
     client_api, token_admin, mock_cliente_service_api
 ):
-    mock_cliente_service_api.atualizar.side_effect = LookupError(
+    mock_cliente_service_api.atualizar.side_effect = NotFoundError(
         'Cliente nao encontrado'
     )
 
@@ -210,10 +218,10 @@ def test_atualizar_cliente_retorna_404_se_service_retornar_lookup_error(
     assert response.json() == {'detail': 'Cliente nao encontrado'}
 
 
-def test_mudar_status_cliente_retorna_422_se_service_retornar_value_error(
+def test_mudar_status_cliente_retorna_422_se_service_retornar_business_rule_error(
     client_api, token_admin, mock_cliente_service_api
 ):
-    mock_cliente_service_api.atualizar_status.side_effect = ValueError(
+    mock_cliente_service_api.atualizar_status.side_effect = BusinessRuleError(
         'Cliente ja ativado.'
     )
 
@@ -227,10 +235,10 @@ def test_mudar_status_cliente_retorna_422_se_service_retornar_value_error(
     assert response.json() == {'detail': 'Cliente ja ativado.'}
 
 
-def test_mudar_status_cliente_retorna_404_se_service_retornar_lookup_error(
+def test_mudar_status_cliente_retorna_404_se_service_retornar_not_found_error(
     client_api, token_admin, mock_cliente_service_api
 ):
-    mock_cliente_service_api.atualizar_status.side_effect = LookupError(
+    mock_cliente_service_api.atualizar_status.side_effect = NotFoundError(
         'Cliente nao encontrado.'
     )
 

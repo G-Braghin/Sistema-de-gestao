@@ -1,6 +1,6 @@
 from http import HTTPStatus
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import PositiveInt
 
 from src.api.dependencies.seguranca import UsuarioLogado, solicitar_permissao
@@ -28,23 +28,15 @@ router = APIRouter(prefix='/rbac', tags=['Papeis-e-Permissoes'])
 def criar_papel(
     usuario_logado: UsuarioLogado, dados: PapelCriar, service: RbacServiceDep
 ) -> Papel:
-    try:
-        papel_novo = service.criar_papel(
-            usuario_logado,
-            dados.nome,
-            dados.descricao,
-            dados.nivel,
-            dados.permissoes_ids,
-        )
-        return papel_novo
-    except ValueError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.UNPROCESSABLE_CONTENT, detail=str(erro)
-        ) from erro
-    except PermissionError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.FORBIDDEN, detail=str(erro)
-        ) from erro
+    papel_novo = service.criar_papel(
+        usuario_logado,
+        dados.nome,
+        dados.descricao,
+        dados.nivel,
+        dados.permissoes_ids,
+    )
+
+    return papel_novo
 
 
 @router.get(
@@ -56,6 +48,7 @@ def listar_papeis(
     usuario_logado: UsuarioLogado, service: RbacServiceDep
 ) -> list[Papel]:
     papeis = service.listar_papeis(usuario_logado)
+
     return papeis
 
 
@@ -67,17 +60,9 @@ def listar_papeis(
 def buscar_papel(
     usuario_logado: UsuarioLogado, papel_id: PositiveInt, service: RbacServiceDep
 ) -> Papel:
-    try:
-        papel = service.buscar_papel_detalhes(usuario_logado, papel_id)
-        return papel
-    except LookupError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
-        ) from erro
-    except PermissionError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.FORBIDDEN, detail=str(erro)
-        ) from erro
+    papel = service.buscar_papel_detalhes(usuario_logado, papel_id)
+
+    return papel
 
 
 @router.delete(
@@ -88,17 +73,9 @@ def buscar_papel(
 def deletar_papel(
     usuario_logado: UsuarioLogado, papel_id: PositiveInt, service: RbacServiceDep
 ) -> dict[str, str]:
-    try:
-        service.deletar_papel(usuario_logado, papel_id)
-        return {'mensagem': 'Papel deletado com sucesso!'}
-    except LookupError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
-        ) from erro
-    except PermissionError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.FORBIDDEN, detail=str(erro)
-        ) from erro
+    service.deletar_papel(usuario_logado, papel_id)
+
+    return {'mensagem': 'Papel deletado com sucesso!'}
 
 
 @router.put(
@@ -112,24 +89,11 @@ def editar_permissoes(
     dados: EditarPermissoes,
     service: RbacServiceDep,
 ) -> dict[str, str]:
-    try:
-        papel = service.editar_permissoes(
-            usuario_logado, papel_id, permissoes_ids=dados.permissoes_ids
-        )
+    papel = service.editar_permissoes(
+        usuario_logado, papel_id, permissoes_ids=dados.permissoes_ids
+    )
 
-        return {'mensagem': f'Permissoes de {papel.nome} alterada com sucesso.'}
-    except ValueError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.UNPROCESSABLE_CONTENT, detail=str(erro)
-        ) from erro
-    except LookupError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
-        ) from erro
-    except PermissionError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.FORBIDDEN, detail=str(erro)
-        ) from erro
+    return {'mensagem': f'Permissoes de {papel.nome} alterada com sucesso.'}
 
 
 @router.patch(
@@ -143,24 +107,12 @@ def editar_informacoes(
     dados: PapelAtualizarInfo,
     service: RbacServiceDep,
 ) -> Papel:
-    try:
-        papel = service.editar_info_papel(
-            usuario_logado,
-            papel_id,
-            nome=dados.nome,
-            descricao=dados.descricao,
-            nivel=dados.nivel,
-        )
-        return papel
-    except ValueError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.UNPROCESSABLE_CONTENT, detail=str(erro)
-        ) from erro
-    except LookupError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
-        ) from erro
-    except PermissionError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.FORBIDDEN, detail=str(erro)
-        ) from erro
+    papel = service.editar_info_papel(
+        usuario_logado,
+        papel_id,
+        nome=dados.nome,
+        descricao=dados.descricao,
+        nivel=dados.nivel,
+    )
+
+    return papel

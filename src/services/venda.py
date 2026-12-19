@@ -1,6 +1,12 @@
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 
+from src.core.exceptions import (
+    BusinessRuleError,
+    ConflictError,
+    NotFoundError,
+    ValidationError,
+)
 from src.dtos.produtos_vendidos_resumo import ProdutosVendidosResumo
 from src.dtos.relatorio_venda_resumo import RelatorioVendaResumo
 from src.dtos.venda_resumo import VendaResumo
@@ -38,10 +44,9 @@ class VendaService:
         cliente = self.cliente_repository.buscar_por_id(id_cliente)
 
         if not cliente:
-            raise LookupError('Cliente nao encontrado.')
-
+            raise NotFoundError('Cliente nao encontrado.')
         if not cliente.ativo:
-            raise ValueError('Cliente nao pode estar desativado.')
+            raise BusinessRuleError('Cliente nao pode estar desativado.')
 
         venda_itens = self._criar_itens_venda(itens)
 
@@ -85,7 +90,7 @@ class VendaService:
 
     def _criar_itens_venda(self, itens: list[dict]) -> list[VendaItens]:
         if not itens:
-            raise ValueError('Ao menos deve ter um item.')
+            raise ValidationError('Ao menos deve ter um item.')
 
         quantidades = self._consolidar_itens(itens)
 
@@ -96,7 +101,7 @@ class VendaService:
         ids_nao_encontrados = set(quantidades) - set(produtos_por_id)
 
         if ids_nao_encontrados:
-            raise LookupError(
+            raise NotFoundError(
                 f'Produtos nao encontrados: {sorted(ids_nao_encontrados)}'
             )
 
@@ -106,7 +111,7 @@ class VendaService:
             produto = produtos_por_id[id_produto]
 
             if produto.quantidade < quantidade:
-                raise ValueError(
+                raise BusinessRuleError(
                     f'Estoque insuficiente para o produto: {produto.nome}. '
                     f'Disponivel: {produto.quantidade}'
                 )
@@ -128,13 +133,13 @@ class VendaService:
     ) -> Venda:
         venda = self.venda_repository.buscar_por_id(id_venda)
         if venda is None:
-            raise LookupError('ID nao encontrado!')
+            raise NotFoundError('ID nao encontrado!')
 
         venda_cancelada = self.venda_repository.cancelar_venda(
             id_venda=id_venda,
         )
         if venda_cancelada is None:
-            raise ValueError('Venda ja cancelada ou nao pode ser cancelada.')
+            raise ConflictError('Venda ja cancelada ou nao pode ser cancelada.')
 
         for item in sorted(venda.itens, key=lambda item: item.id_produto):
             self.estoque_service.dar_entrada(
@@ -167,7 +172,7 @@ class VendaService:
     def listar_venda_itens(self: Usuario, id_venda: int) -> Venda:
         vendas = self.venda_repository.buscar_por_id(id_venda)
         if vendas is None:
-            raise LookupError('ID nao encontrado.')
+            raise NotFoundError('ID nao encontrado.')
         return vendas
 
     def criar_resumo_relatorio(
@@ -256,13 +261,13 @@ class VendaService:
                 inicio = date(hoje.year - 1, 1, 1)
             case FiltroDatas.PERSONALIZADO:
                 if inicio_filtro is None or final_filtro is None:
-                    raise ValueError('As duas datas devem estar preenchidas.')
+                    raise ValidationError('As duas datas devem estar preenchidas.')
                 if final_filtro < inicio_filtro:
-                    raise ValueError(
+                    raise ValidationError(
                         'A data final nao pode ser anterior a data inicial.'
                     )
                 inicio = inicio_filtro
                 final = final_filtro + timedelta(days=1)
             case _:
-                raise ValueError(f'Filtro de data não suportado: {filtro_datas}')
+                raise ValidationError(f'Filtro de data não suportado: {filtro_datas}')
         return inicio, final

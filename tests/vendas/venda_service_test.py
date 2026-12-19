@@ -5,6 +5,11 @@ from unittest.mock import MagicMock, Mock, patch
 
 import pytest
 
+from src.core.exceptions import (
+    BusinessRuleError,
+    NotFoundError,
+    ValidationError,
+)
 from src.dtos.produtos_vendidos_resumo import ProdutosVendidosResumo
 from src.enums import MotivoMovimentacao, StatusVenda
 from src.utils.filtro_datas import FiltroDatas
@@ -66,8 +71,8 @@ def test_realizar_venda_com_dados_validos(
 @pytest.mark.parametrize(
     'caso',
     [
-        (99999999, None, LookupError, 'Cliente nao encontrado.'),
-        (99, False, ValueError, 'Cliente nao pode estar desativado.'),
+        (99999999, None, NotFoundError, 'Cliente nao encontrado.'),
+        (99, False, BusinessRuleError, 'Cliente nao pode estar desativado.'),
     ],
 )
 def test_realizar_venda_com_cliente_invalido(
@@ -88,7 +93,7 @@ def test_realizar_venda_com_cliente_invalido(
 
 
 def test_realizar_venda_sem_itens(venda_service, user_funcionario):
-    with pytest.raises(ValueError, match='Ao menos deve ter um item'):
+    with pytest.raises(ValidationError, match='Ao menos deve ter um item'):
         venda_service.realizar_venda(user_funcionario, 1, [])
 
 
@@ -97,7 +102,7 @@ def test_criar_item_venda_com_produto_inexistente(
 ):
     product_repository_mock.buscar_por_multiplos_ids.return_value = []
 
-    with pytest.raises(LookupError, match='nao encontrado'):
+    with pytest.raises(NotFoundError, match='nao encontrado'):
         venda_service._criar_itens_venda([{'id_produto': 999, 'quantidade': 1}])
 
 
@@ -107,7 +112,7 @@ def test_criar_item_venda_com_estoque_insuficiente(
     produto = Mock(id=1, nome='Teclado', quantidade=0)
     product_repository_mock.buscar_por_multiplos_ids.return_value = [produto]
 
-    with pytest.raises(ValueError, match='Estoque insuficiente'):
+    with pytest.raises(BusinessRuleError, match='Estoque insuficiente'):
         venda_service._criar_itens_venda([{'id_produto': 1, 'quantidade': 1}])
 
 
@@ -165,7 +170,7 @@ def test_listar_resumo_usa_filtro_mes_atual_por_padrao(venda_service, mock_venda
 
 
 def test_listar_resumo_com_datas_invalidas(venda_service, mock_venda_repo):
-    with pytest.raises(ValueError, match='As duas datas devem estar preenchidas'):
+    with pytest.raises(ValidationError, match='As duas datas devem estar preenchidas'):
         venda_service.listar_resumo(
             filtro_data=FiltroDatas.PERSONALIZADO,
             inicio_filtro=date(2026, 9, 1),
@@ -209,7 +214,7 @@ def test_listar_venda_itens_retorna_venda(venda_service, mock_venda_repo, venda_
 def test_listar_venda_itens_nao_encontrada(venda_service, mock_venda_repo):
     mock_venda_repo.buscar_por_id.return_value = None
 
-    with pytest.raises(LookupError, match='ID nao encontrado'):
+    with pytest.raises(NotFoundError, match='ID nao encontrado'):
         venda_service.listar_venda_itens(1)
 
 

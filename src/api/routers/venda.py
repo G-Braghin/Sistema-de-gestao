@@ -1,7 +1,7 @@
 from http import HTTPStatus
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from pydantic import PositiveInt
 
 from src.api.dependencies.seguranca import UsuarioLogado, solicitar_permissao
@@ -31,19 +31,10 @@ def realizar_venda(
     itens: list[VendaItem],
     service: VendaServiceDep,
 ) -> Venda:
-    try:
-        itens_dict = [item.model_dump() for item in itens]
-        venda = service.realizar_venda(usuario_logado, id_cliente, itens_dict)
+    itens_dict = [item.model_dump() for item in itens]
+    venda = service.realizar_venda(usuario_logado, id_cliente, itens_dict)
 
-        return venda
-    except ValueError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.UNPROCESSABLE_CONTENT, detail=str(erro)
-        ) from erro
-    except LookupError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
-        ) from erro
+    return venda
 
 
 @router.post(
@@ -55,18 +46,9 @@ def realizar_venda(
 def cancelar_venda(
     usuario_logado: UsuarioLogado, id_venda: PositiveInt, service: VendaServiceDep
 ) -> Venda:
-    try:
-        venda = service.cancelar_venda(usuario_logado, id_venda)
+    venda = service.cancelar_venda(usuario_logado, id_venda)
 
-        return venda
-    except ValueError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.UNPROCESSABLE_ENTITY, detail=str(erro)
-        ) from erro
-    except LookupError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
-        ) from erro
+    return venda
 
 
 @router.get(
@@ -84,6 +66,7 @@ def listar_resumo(
         filtros.inicio_filtro,
         filtros.final_filtro,
     )
+
     return {'vendas': vendas}
 
 
@@ -93,10 +76,6 @@ def listar_resumo(
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.VENDA_VISUALIZAR.value))],
 )
 def listar_detalhe(id_venda: PositiveInt, service: VendaServiceDep) -> Venda:
-    try:
-        venda = service.listar_venda_itens(id_venda)
-        return venda
-    except LookupError as erro:
-        raise HTTPException(
-            status_code=HTTPStatus.NOT_FOUND, detail=str(erro)
-        ) from erro
+    venda = service.listar_venda_itens(id_venda)
+
+    return venda

@@ -1,5 +1,7 @@
 from http import HTTPStatus
 
+from src.core.exceptions import AuthenticationError, PermissionDeniedError
+
 
 def test_fazer_login_com_sucesso(client_api, funcionario):
 
@@ -24,10 +26,12 @@ def test_login_retorna_401_com_id_invalido(client_api):
     assert response.json()['detail'] == 'Credenciais inválidas.'
 
 
-def test_login_retorna_401_se_service_retorna_value_error(
+def test_login_retorna_401_se_service_retorna_authentication_error(
     client_api, mock_auth_service
 ):
-    mock_auth_service.autenticar.side_effect = ValueError('ID ou Senha Invalidos.')
+    mock_auth_service.autenticar.side_effect = AuthenticationError(
+        'ID ou Senha Invalidos.'
+    )
     response = client_api.post(
         '/autenticacao/login',
         data={'username': '-1', 'password': 'senha'},
@@ -37,10 +41,10 @@ def test_login_retorna_401_se_service_retorna_value_error(
     assert response.json()['detail'] == 'ID ou Senha Invalidos.'
 
 
-def test_login_retorna_403_se_service_retornar_permission_error(
+def test_login_retorna_403_se_service_retornar_permission_denied_error(
     client_api, mock_auth_service
 ):
-    mock_auth_service.autenticar.side_effect = PermissionError('Usuário inativo.')
+    mock_auth_service.autenticar.side_effect = PermissionDeniedError('Usuário inativo.')
 
     response = client_api.post(
         '/autenticacao/login',

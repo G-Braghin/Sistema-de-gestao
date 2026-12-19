@@ -1,6 +1,7 @@
 import pytest
 from faker import Faker
 
+from src.core.exceptions import BusinessRuleError, ConflictError, NotFoundError
 from tests.clientes.conftest import ClienteFatory, criar_client
 
 faker = Faker('pt_BR')
@@ -37,7 +38,7 @@ def test_cadastrar_cliente_com_cpf_ja_cadastrado(
 
     client_repository_mock.buscar_por_cpf.return_value = cliente_cadastrado
 
-    with pytest.raises(ValueError, match='CPF já está cadastrado'):
+    with pytest.raises(ConflictError, match='CPF já está cadastrado'):
         client_service.cadastrar_cliente(
             nome='Bob',
             cpf=cliente_cadastrado.cpf,
@@ -83,7 +84,7 @@ def test_atualizar_cliente_com_dados_validos(
 def test_atualizar_cliente_com_dados_invalidos(
     client_service, client_repository_mock, existe, ativo, dados, mensagem
 ):
-    erro = ValueError if existe else LookupError
+    erro = BusinessRuleError if existe else NotFoundError
     cliente = criar_client(ativo=ativo)
 
     client_repository_mock.buscar_por_id.return_value = cliente if existe else None
@@ -161,7 +162,7 @@ def test_ativar_cliente_ativo(
     client_repository_mock.buscar_por_id.return_value = cliente
     client_repository_mock.atualizar.return_value = cliente
 
-    with pytest.raises(ValueError, match='Cliente ja esta ativo'):
+    with pytest.raises(BusinessRuleError, match='Cliente ja esta ativo'):
         client_service.atualizar_status(cliente.id, True)
 
     client_repository_mock.atualizar.assert_not_called()
@@ -174,7 +175,7 @@ def test_desativar_cliente_inativo(
     client_repository_mock.buscar_por_id.return_value = cliente_inativo
     client_repository_mock.atualizar.return_value = cliente_inativo
 
-    with pytest.raises(ValueError, match='Cliente ja esta desativado.'):
+    with pytest.raises(BusinessRuleError, match='Cliente ja esta desativado.'):
         client_service.atualizar_status(cliente_inativo.id, False)
 
     client_repository_mock.atualizar.assert_not_called()
@@ -185,7 +186,7 @@ def test_atualizar_status_cliente_inexistente(
 ):
     client_repository_mock.buscar_por_id.return_value = None
 
-    with pytest.raises(LookupError, match='Cliente nao encontrado'):
+    with pytest.raises(NotFoundError, match='Cliente nao encontrado'):
         client_service.atualizar_status(999999, True)
 
     client_repository_mock.buscar_por_id.assert_called_once_with(999999)
@@ -210,7 +211,7 @@ def test_buscar_cliente_por_cpf_nao_encontrado(client_service, client_repository
     client_repository_mock.buscar_por_cpf.return_value = None
 
     with pytest.raises(
-        LookupError,
+        NotFoundError,
         match='Cliente nao encontrado.',
     ):
         client_service.buscar_cliente_cpf(99999999)
@@ -224,7 +225,7 @@ def test_buscar_cliente_por_cpf_cliente_inativo(
     client_repository_mock.buscar_por_cpf.return_value = cliente_inativo
 
     with pytest.raises(
-        ValueError,
+        BusinessRuleError,
         match='Cliente esta desativado.',
     ):
         client_service.buscar_cliente_cpf(10)
