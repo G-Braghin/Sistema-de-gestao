@@ -9,7 +9,9 @@ settings = Settings()
 
 
 def criar_token(id_usuario: int):
-    expire = datetime.now(ZoneInfo('UTC')) + timedelta(minutes=120)
+    expire = datetime.now(ZoneInfo('UTC')) + timedelta(
+        minutes=settings.TEMPO_DE_EXPIRACAO_TOKEN
+    )
     to_encode = {'sub': str(id_usuario), 'exp': expire}
 
     encoded_jwt = encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
