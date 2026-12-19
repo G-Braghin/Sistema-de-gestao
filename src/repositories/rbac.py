@@ -63,7 +63,7 @@ class RbacRepository:
         return papel
 
     def buscar_papeis_ids(self, ids: list[int]) -> list[Papel]:
-        """Metodo para buscar uma lista de papeis pelos IDs no banco"""
+        """Metodo para buscar uma lista de papeis pelos IDs no banco."""
         if not ids:
             return []
         papeis = self.session.scalars(select(Papel).where(Papel.id.in_(ids)))
@@ -79,3 +79,8 @@ class RbacRepository:
         """Metodo para deletar papel no banco."""
         self.session.delete(papel)
         self.session.flush()
+
+    def existe_usuarios_papel(self, papel: Papel) -> bool:
+        """Metodo para verificar se existe usuarios com certo papel no banco."""
+        query = select(Papel.usuarios.any()).where(Papel.id == papel.id)
+        return bool(self.session.scalar(query))

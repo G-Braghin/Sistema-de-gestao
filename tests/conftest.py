@@ -96,7 +96,7 @@ def cliente():
 # Definindo Fixture para testes que dependende de algo no banco
 @pytest.fixture
 def usuario_db(session):
-    user_db = UserFactory(papeis=[Papel(nome='Funcionario')])
+    user_db = UserFactory(papeis=[Papel(nome='Funcionario', nivel=10)])
     session.add(user_db)
     session.flush()
 

@@ -139,3 +139,16 @@ def test_buscar_papeis_por_ids_sem_id_retornar_listar_vazia(rbac_repository):
     resultado = rbac_repository.buscar_papeis_ids([])
 
     assert not resultado
+
+
+def test_existe_usuarios_papel_banco(rbac_repository, usuario_db):
+    papel = usuario_db.papeis[0]
+    resultado = rbac_repository.existe_usuarios_papel(papel)
+
+    assert resultado is True
+
+
+def test_nao_existe_usuarios_papel_banco(rbac_repository, papel_db):
+    resultado = rbac_repository.existe_usuarios_papel(papel_db)
+
+    assert resultado is False

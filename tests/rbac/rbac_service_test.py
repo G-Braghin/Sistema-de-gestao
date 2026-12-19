@@ -205,6 +205,7 @@ def test_deletar_papel(
     rbac_service, mock_rbac_repo, mock_hierarquia, papel, user_gerente
 ):
     mock_rbac_repo.buscar_papel_com_permissoes.return_value = papel
+    mock_rbac_repo.existe_usuarios_papel.return_value = False
 
     rbac_service.deletar_papel(user_gerente, papel.id)
 
@@ -213,6 +214,26 @@ def test_deletar_papel(
         user_gerente, papel
     )
     mock_rbac_repo.deletar_papel.assert_called_once_with(papel)
+    mock_rbac_repo.existe_usuarios_papel.assert_called_once_with(papel)
+
+
+def test_deletar_papel_vinculado_a_usuario(
+    rbac_service, mock_rbac_repo, mock_hierarquia, papel, user_gerente
+):
+    mock_rbac_repo.buscar_papel_com_permissoes.return_value = papel
+    mock_rbac_repo.existe_usuarios_papel.return_value = True
+    with pytest.raises(
+        BusinessRuleError,
+        match='Nao e possivel excluir um papel que esta associado a usuarios.',
+    ):
+        rbac_service.deletar_papel(user_gerente, papel.id)
+
+    mock_rbac_repo.buscar_papel_com_permissoes.assert_called_once_with(papel.id)
+    mock_hierarquia.verificar_hierarquia_papel.assert_called_once_with(
+        user_gerente, papel
+    )
+    mock_rbac_repo.deletar_papel.assert_not_called()
+    mock_rbac_repo.existe_usuarios_papel.assert_called_once_with(papel)
 
 
 def test_editar_permissoes(

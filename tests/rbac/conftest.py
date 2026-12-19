@@ -18,7 +18,7 @@ def permissoes_db(session, permissoes):
 
 @pytest.fixture
 def papel_db(session):
-    papel = Papel(nome='Funcionario')
+    papel = Papel(nome='Funcionario', nivel=10)
     session.add(papel)
     session.flush()
 

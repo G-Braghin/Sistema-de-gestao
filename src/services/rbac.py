@@ -53,7 +53,10 @@ class RbacService:
 
     def deletar_papel(self, usuario_logado: Usuario, papel_id: int):
         papel = self._buscar_e_verificar_papel(usuario_logado, papel_id)
-
+        if self.repository.existe_usuarios_papel(papel):
+            raise BusinessRuleError(
+                'Nao e possivel excluir um papel que esta associado a usuarios.'
+            )
         self.repository.deletar_papel(papel)
 
     def editar_permissoes(
