@@ -16,7 +16,7 @@ from src.api.schemas.rbac import (
 from src.enums import PermissaoCodigo
 from src.models import Papel
 
-router = APIRouter(prefix='/rbac', tags=['Papeis-e-Permissoes'])
+router = APIRouter(prefix='/rbac', tags=['rbac'])
 
 
 @router.post(

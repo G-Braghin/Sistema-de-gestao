@@ -29,7 +29,7 @@ def test_realizar_venda_api(client_api, token_admin, cliente_db, produto_db, adm
 def test_cancelar_venda_api(client_api, token_admin, venda):
 
     response = client_api.post(
-        f'/vendas/{venda.id}/cancelar',
+        f'/vendas/{venda.id}/cancelamento',
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
@@ -132,7 +132,7 @@ def test_cancelar_venda_retorna_404_se_service_retornar_not_found_error(
     )
 
     response = client_api.post(
-        '/vendas/999/cancelar',
+        '/vendas/999/cancelamento',
         headers={'Authorization': f'Bearer {token_admin}'},
     )
 
@@ -142,7 +142,7 @@ def test_cancelar_venda_retorna_404_se_service_retornar_not_found_error(
 
 def test_cancelar_venda_sem_permissao_retorna_403(client_api, token_funcionario):
     response = client_api.post(
-        '/vendas/999/cancelar',
+        '/vendas/999/cancelamento',
         headers={'Authorization': f'Bearer {token_funcionario}'},
     )
 

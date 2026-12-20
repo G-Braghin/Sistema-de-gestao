@@ -37,7 +37,7 @@ def realizar_venda(
 
 
 @router.post(
-    '/{id_venda}/cancelar',
+    '/{id_venda}/cancelamento',
     response_model=VendaResponse,
     status_code=HTTPStatus.OK,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.VENDA_CANCELAR.value))],

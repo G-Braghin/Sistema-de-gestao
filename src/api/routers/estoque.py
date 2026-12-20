@@ -18,7 +18,7 @@ router = APIRouter(prefix='/estoque', tags=['estoque'])
 
 
 @router.post(
-    '/produtos/{id_produto}/entrada',
+    '/produtos/{id_produto}/entradas',
     response_model=MovimentacaoEstoque,
     status_code=HTTPStatus.CREATED,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.ESTOQUE_AJUSTAR.value))],
@@ -37,7 +37,7 @@ def entrada_estoque(
 
 
 @router.post(
-    '/produtos/{id_produto}/saida',
+    '/produtos/{id_produto}/saidas',
     response_model=MovimentacaoEstoque,
     status_code=HTTPStatus.CREATED,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.ESTOQUE_AJUSTAR.value))],
