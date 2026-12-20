@@ -131,15 +131,14 @@ class VendaService:
         usuario_logado: Usuario,
         id_venda: int,
     ) -> Venda:
-        venda = self.venda_repository.buscar_por_id(id_venda)
+        venda = self.venda_repository.buscar_por_id_para_atualizar(id_venda)
         if venda is None:
             raise NotFoundError('ID nao encontrado!')
 
-        venda_cancelada = self.venda_repository.cancelar_venda(
-            id_venda=id_venda,
-        )
-        if venda_cancelada is None:
+        if venda.status != StatusVenda.CONCLUIDA:
             raise ConflictError('Venda ja cancelada ou nao pode ser cancelada.')
+
+        venda.status = StatusVenda.CANCELADA
 
         for item in sorted(venda.itens, key=lambda item: item.id_produto):
             self.estoque_service.dar_entrada(
@@ -150,7 +149,7 @@ class VendaService:
                 id_venda=id_venda,
             )
 
-        return venda_cancelada
+        return venda
 
     def listar_resumo(
         self,

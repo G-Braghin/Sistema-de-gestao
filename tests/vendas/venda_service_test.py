@@ -119,19 +119,17 @@ def test_criar_item_venda_com_estoque_insuficiente(
 def test_cancelar_venda_com_dados_validos(
     venda_service, mock_venda_repo, mock_estoque_service, user_gerente, venda_fake
 ):
-    mock_venda_repo.buscar_por_id.return_value = venda_fake
-    mock_venda_repo.cancelar_venda.return_value = venda_fake
+    venda_fake.status = StatusVenda.CONCLUIDA
+    mock_venda_repo.buscar_por_id_para_atualizar.return_value = venda_fake
 
     resultado = venda_service.cancelar_venda(
         usuario_logado=user_gerente,
         id_venda=venda_fake.id,
     )
 
-    mock_venda_repo.cancelar_venda.assert_called_once_with(id_venda=venda_fake.id)
-
     assert resultado == venda_fake
-
     assert mock_estoque_service.dar_entrada.call_count == len(venda_fake.itens)
+    assert resultado.status == StatusVenda.CANCELADA
 
     for item in venda_fake.itens:
         mock_estoque_service.dar_entrada.assert_any_call(

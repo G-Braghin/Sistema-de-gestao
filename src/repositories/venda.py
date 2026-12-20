@@ -24,6 +24,11 @@ class VendaRepository:
 
         return venda
 
+    def buscar_por_id_para_atualizar(self, id_venda: int) -> Venda | None:
+        return self.session.scalar(
+            select(Venda).where(Venda.id == id_venda).with_for_update()
+        )
+
     def listar_resumo(
         self,
         data_inicio: date,
@@ -51,19 +56,6 @@ class VendaRepository:
         resultados = self.session.execute(query).mappings().all()
 
         return [VendaResumo(**resultado) for resultado in resultados]
-
-    def cancelar_venda(self, id_venda: int) -> None | Venda:
-        venda = self.session.get(Venda, id_venda)
-
-        if venda is None:
-            return None
-
-        if venda.status != StatusVenda.CONCLUIDA:
-            return None
-
-        venda.status = StatusVenda.CANCELADA
-
-        return venda
 
     def listar_produtos_mais_vendidos(
         self, data_inicio: date, data_fim: date

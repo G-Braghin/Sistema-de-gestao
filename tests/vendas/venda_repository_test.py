@@ -37,47 +37,6 @@ def test_buscar_venda_inexistente_retorna_none(venda_repository):
     assert venda_repository.buscar_por_id(9999999) is None
 
 
-def test_cancelar_venda_e_listar_resumo_por_status(
-    venda_repository, venda, cliente_db, usuario_db
-):
-    outra_venda = VendaFactory(
-        id_usuario=usuario_db.id,
-        id_cliente=cliente_db.id,
-        itens=[VendaItensFactory(id_produto=venda.itens[0].id_produto)],
-    )
-    venda_repository.criar(outra_venda)
-
-    cancelada = venda_repository.cancelar_venda(outra_venda.id)
-
-    assert cancelada is not None
-    assert cancelada.status == StatusVenda.CANCELADA
-    assert venda_repository.cancelar_venda(outra_venda.id) is None
-    assert venda_repository.cancelar_venda(9999999) is None
-
-    data_inicio = venda.created_at.date()
-    data_fim = data_inicio + timedelta(days=1)
-    concluidas = venda_repository.listar_resumo(
-        data_inicio, data_fim, StatusVenda.CONCLUIDA
-    )
-    canceladas = venda_repository.listar_resumo(
-        data_inicio, data_fim, StatusVenda.CANCELADA
-    )
-    todas = venda_repository.listar_resumo(data_inicio, data_fim)
-
-    assert len(concluidas) == len(canceladas) == 1
-    assert isinstance(concluidas[0], VendaResumo)
-    assert concluidas[0].id_venda == venda.id
-    assert concluidas[0].nome_cliente == cliente_db.nome
-    assert concluidas[0].nome_vendedor == usuario_db.nome
-    assert concluidas[0].data_venda == venda.created_at
-    assert concluidas[0].valor_total == venda.valor_total
-    assert canceladas[0].id_venda == outra_venda.id
-    assert {resumo.status for resumo in todas} == {
-        StatusVenda.CONCLUIDA,
-        StatusVenda.CANCELADA,
-    }
-
-
 def test_listar_produtos_mais_vendidos_agrupa_quantidade_e_valor(
     venda_repository, venda, produto_db
 ):
@@ -107,3 +66,10 @@ def test_listar_produtos_mais_vendidos_agrupa_quantidade_e_valor(
             valor_total=Decimal('50.00'),
         )
     ]
+
+
+def test_buscar_por_id_para_atualizar_venda(venda_repository, venda):
+    resultado = venda_repository.buscar_por_id_para_atualizar(venda.id)
+
+    assert resultado == venda
+    assert resultado.id == venda.id
