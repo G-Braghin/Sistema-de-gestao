@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field, PositiveInt
 
-from src.api.schemas.rbac import PapelResponse
+from src.api.schemas.rbac import PapelResponse, PapelResumo
 from src.api.schemas.types import NomeFormatar, SenhaValida
 
 
@@ -31,6 +31,12 @@ class ResetarSenha(BaseModel):
 
 # Saida
 class UsuarioPublico(BaseModel):
+    id: int
+    nome: str
+    papeis: list[PapelResumo]
+
+
+class UsuarioDetalhes(BaseModel):
     id: int
     nome: str
     papeis: list[PapelResponse]

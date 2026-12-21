@@ -98,11 +98,8 @@ def test_cadastrar_usuario_api(client_api, token_admin, papel_gerente):
         {
             'id': papel_gerente.id,
             'nome': papel_gerente.nome,
-            'descricao': papel_gerente.descricao,
-            'nivel': papel_gerente.nivel,
         }
     ]
-    assert dados['ativo'] is True
 
 
 def test_cadastrar_usuario_sem_permissao_retorna_403(client_api, token_funcionario):
@@ -126,13 +123,10 @@ def test_listar_usuarios_retorna_lista_api(client_api, funcionario, token_admin)
     assert response.json()['usuarios'][0] == {
         'id': funcionario.id,
         'nome': funcionario.nome,
-        'ativo': funcionario.ativo,
         'papeis': [
             {
                 'id': papel.id,
                 'nome': papel.nome,
-                'descricao': papel.descricao,
-                'nivel': papel.nivel,
             }
             for papel in funcionario.papeis
         ],
@@ -148,6 +142,29 @@ def test_funcionario_listar_usuarios_sem_permissao_retorna_403(
 
     assert response.status_code == HTTPStatus.FORBIDDEN
     assert response.json() == {'detail': 'Operacao nao permitida.'}
+
+
+def test_buscar_usuarios_api(client_api, token_admin, funcionario):
+    response = client_api.get(
+        f'/usuarios/{funcionario.id}',
+        headers={'Authorization': f'Bearer {token_admin}'},
+    )
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json() == {
+        'id': funcionario.id,
+        'nome': funcionario.nome,
+        'ativo': funcionario.ativo,
+        'papeis': [
+            {
+                'id': papel.id,
+                'nome': papel.nome,
+                'descricao': papel.descricao,
+                'nivel': papel.nivel,
+            }
+            for papel in funcionario.papeis
+        ],
+    }
 
 
 def test_atualizar_status_usuario_ativo_para_inativo_api(

@@ -231,24 +231,58 @@ def test_atribuir_papel(
     )
 
 
-def test_verificar_usuario_nao_encontrado(user_service):
-    usuario_alvo = None
+def test_buscar_propria_conta_detalhe(
+    user_service, user_repository_mock, mock_hierarquia, user_funcionario
+):
+    id_alvo = user_funcionario.id
+    user_repository_mock.buscar_por_id_detalhes.return_value = user_funcionario
+
+    resultado = user_service.buscar_usuario_detalhes(user_funcionario, id_alvo)
+
+    assert resultado == user_funcionario
+    assert resultado.id == id_alvo
+
+    user_repository_mock.buscar_por_id_detalhes.assert_called_once_with(id_alvo)
+    mock_hierarquia.verificar_hierarquia_usuario.assert_not_called()
+
+
+def test_buscar_outro_usuario_detalhes(
+    user_service, user_repository_mock, mock_hierarquia, user_funcionario, user_gerente
+):
+    id_alvo = user_funcionario.id
+    user_repository_mock.buscar_por_id_detalhes.return_value = user_funcionario
+
+    resultado = user_service.buscar_usuario_detalhes(user_gerente, id_alvo)
+
+    assert resultado == user_funcionario
+    assert resultado.id == id_alvo
+
+    user_repository_mock.buscar_por_id_detalhes.assert_called_once_with(id_alvo)
+    mock_hierarquia.verificar_hierarquia_usuario.assert_called_once()
+
+
+def test_obter_usuario_nao_encontrado(user_service, user_repository_mock):
+    usuario_id = 999
+    user_repository_mock.buscar_por_id_detalhes.return_value = None
     with pytest.raises(NotFoundError, match='Usuário não encontrado.'):
-        user_service._verificar_usuario(usuario_alvo)
+        user_service._obter_usuario(usuario_id)
 
 
-def test_verificar_usuario_protegido(user_service, usuario):
+def test_verificar_nao_pode_modificar_usuario_protegido(
+    user_service, user_gerente, usuario
+):
     usuario.protegido = True
     with pytest.raises(BusinessRuleError, match='Usuario protegido pelo sistema.'):
-        user_service._verificar_usuario(usuario)
+        user_service._verificar_pode_modificar(usuario, user_gerente)
 
 
-def test_verificar_usuario_tenta_alterar_propria_conta(user_service, usuario):
+def test_verificar_usuario_nao_pode_alterar_propria_conta(user_service, usuario):
     usuario.id = 9
+    usuario_alvo = usuario
     with pytest.raises(
         BusinessRuleError, match='Nao e possivel modificar a propria conta.'
     ):
-        user_service._verificar_usuario(usuario_alvo=usuario, usuario_logado=usuario)
+        user_service._verificar_pode_modificar(usuario_alvo, usuario)
 
 
 def test_buscar_papeis_duplicatos(user_service, papel_funcionario, papel_gerente):

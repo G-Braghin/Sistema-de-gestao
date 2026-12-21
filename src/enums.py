@@ -48,6 +48,7 @@ class PermissaoCodigo(StrEnum):
     # Usuarios
     USUARIO_CRIAR = 'usuario:criar', 'Permite cadastrar usuarios'
     USUARIO_LISTAR = 'usuario:listar', 'Permite visualizar resumo de usuarios'
+    USUARIO_VISUALIZAR = 'usuario:visualizar', 'Permite visualizar detalhes de usuarios'
     USUARIO_RESETAR_SENHA = 'usuario:resetar_senha', 'Permite resetar senha de usuarios'
     USUARIO_ALTERAR_STATUS = (
         'usuario:alterar_status',

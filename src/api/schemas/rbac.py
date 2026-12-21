@@ -28,9 +28,12 @@ class PermissaoResponse(BaseModel):
     descricao: str | None = None
 
 
-class PapelResponse(BaseModel):
+class PapelResumo(BaseModel):
     id: int
     nome: str
+
+
+class PapelResponse(PapelResumo):
     descricao: str | None = None
     nivel: int
 

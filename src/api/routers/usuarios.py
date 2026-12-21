@@ -13,6 +13,7 @@ from src.api.schemas.usuario import (
     ResetarSenha,
     UsuarioAtualizarPapel,
     UsuarioCadastro,
+    UsuarioDetalhes,
     UsuarioLista,
     UsuarioPublico,
 )
@@ -74,6 +75,21 @@ def listar_usuario(
     usuarios = service.listar_usuarios(usuario_logado, filtro_usuario.ativo)
 
     return {'usuarios': usuarios}
+
+
+@router.get(
+    '/{id_usuario}',
+    response_model=UsuarioDetalhes,
+    dependencies=[
+        Depends(solicitar_permissao(PermissaoCodigo.USUARIO_VISUALIZAR.value))
+    ],
+)
+def buscar_usuario(
+    usuario_logado: UsuarioLogado, id_usuario: PositiveInt, service: UsuarioServiceDep
+) -> Usuario:
+    usuario = service.buscar_usuario_detalhes(usuario_logado, id_usuario)
+
+    return usuario
 
 
 @router.patch(

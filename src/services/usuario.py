@@ -48,9 +48,9 @@ class UsuarioService:
     def resetar_senha(
         self, usuario_logado: Usuario, id_usuario_alvo: int, nova_senha: str
     ) -> Usuario:
-        usuario_alvo = self.usuario_repository.buscar_por_id_detalhes(id_usuario_alvo)
+        usuario_alvo = self._obter_usuario(id_usuario_alvo)
 
-        self._verificar_usuario(usuario_alvo, usuario_logado)
+        self._verificar_pode_modificar(usuario_alvo, usuario_logado)
         self.hierarquia.verificar_hierarquia_usuario(
             usuario_logado=usuario_logado, usuario_alvo=usuario_alvo
         )
@@ -79,9 +79,9 @@ class UsuarioService:
     def atualizar_status(
         self, usuario_logado: Usuario, id_usuario_alvo: int, status_ativo: bool
     ) -> Usuario:
-        usuario_alvo = self.usuario_repository.buscar_por_id_detalhes(id_usuario_alvo)
+        usuario_alvo = self._obter_usuario(id_usuario_alvo)
 
-        self._verificar_usuario(usuario_alvo, usuario_logado)
+        self._verificar_pode_modificar(usuario_alvo, usuario_logado)
         self.hierarquia.verificar_hierarquia_usuario(
             usuario_logado=usuario_logado, usuario_alvo=usuario_alvo
         )
@@ -99,15 +99,14 @@ class UsuarioService:
     def atribuir_papel(
         self, usuario_logado: Usuario, id_alvo: int, papeis_ids: list[int]
     ) -> Usuario:
-        usuario_alvo = self.usuario_repository.buscar_por_id_detalhes(id_alvo)
+        usuario_alvo = self._obter_usuario(id_alvo)
 
-        self._verificar_usuario(usuario_alvo, usuario_logado)
+        self._verificar_pode_modificar(usuario_alvo, usuario_logado)
+        self.hierarquia.verificar_hierarquia_usuario(usuario_logado, usuario_alvo)
 
         papeis = self._buscar_papeis(papeis_ids)
 
-        self.hierarquia.verificar_hierarquia_usuario(usuario_logado, usuario_alvo)
         self.hierarquia.verificar_atribuicao_papeis(usuario_logado, papeis)
-
         usuario_alvo.papeis = papeis
 
         return self.usuario_repository.atualizar(usuario_alvo)
@@ -119,15 +118,28 @@ class UsuarioService:
 
         return self.hierarquia.filtrar_usuarios_visiveis(usuario_logado, usuarios)
 
-    @staticmethod
-    def _verificar_usuario(
-        usuario_alvo: Usuario | None, usuario_logado: Usuario | None = None
-    ) -> None:
-        if not usuario_alvo:
+    def buscar_usuario_detalhes(self, usuario_logado: Usuario, id_alvo: int) -> Usuario:
+        usuario_alvo = self._obter_usuario(id_alvo)
+
+        if usuario_logado.id != usuario_alvo.id:
+            self.hierarquia.verificar_hierarquia_usuario(usuario_logado, usuario_alvo)
+
+        return usuario_alvo
+
+    def _obter_usuario(self, id_usuario: int) -> Usuario:
+        usuario = self.usuario_repository.buscar_por_id_detalhes(id_usuario)
+        if not usuario:
             raise NotFoundError('Usuário não encontrado.')
+
+        return usuario
+
+    @staticmethod
+    def _verificar_pode_modificar(
+        usuario_alvo: Usuario, usuario_logado: Usuario
+    ) -> None:
         if usuario_alvo.protegido:
             raise BusinessRuleError('Usuario protegido pelo sistema.')
-        if usuario_logado and usuario_logado.id == usuario_alvo.id:
+        if usuario_logado.id == usuario_alvo.id:
             raise BusinessRuleError('Nao e possivel modificar a propria conta.')
 
     def _buscar_papeis(self, papeis_ids: list[int]) -> list[Papel]:
@@ -141,7 +153,7 @@ class UsuarioService:
 
         return papeis
 
-    def garantir_admin(self, papel_admin: Papel) -> None | Usuario:
+    def garantir_admin(self, papel_admin: Papel) -> Usuario | None:
         if self.usuario_repository.existe_usuario_papel(papel_admin.nome):
             return None
 
