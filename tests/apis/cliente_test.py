@@ -30,6 +30,12 @@ def test_cadastrar_cliente_api(client_api, token_admin):
 
 
 def test_buscar_cliente_cpf_api(client_api, token_admin, cliente_db):
+    cpf_mascarado = f'{cliente_db.cpf[:3]}.***.***-{cliente_db.cpf[9:]}'
+    telefone_formatado = (
+        f'({cliente_db.telefone[:2]}) '
+        f'{cliente_db.telefone[2:7]}-{cliente_db.telefone[7:]}'
+    )
+
     response = client_api.get(
         '/clientes/cpf',
         params={'cpf': cliente_db.cpf},
@@ -39,7 +45,10 @@ def test_buscar_cliente_cpf_api(client_api, token_admin, cliente_db):
     assert response.status_code == HTTPStatus.OK
     assert response.json()['id'] == cliente_db.id
     assert response.json()['nome'] == cliente_db.nome
+    assert response.json()['cpf'] == cpf_mascarado
+    assert response.json()['telefone'] == telefone_formatado
     assert response.json()['endereco'] == cliente_db.endereco
+    assert response.json()['ativo'] == cliente_db.ativo
 
 
 def test_atualizar_cliente_api(client_api, token_admin, cliente_db):
@@ -270,3 +279,24 @@ def test_listar_clientes_sem_permissao_retorna_403(client_api, token_funcionario
 
     assert response.status_code == HTTPStatus.FORBIDDEN
     assert response.json() == {'detail': 'Operacao nao permitida.'}
+
+
+def test_buscar_cliente_por_id_api(client_api, token_admin, cliente_db):
+    cpf_mascarado = f'{cliente_db.cpf[:3]}.***.***-{cliente_db.cpf[9:]}'
+    telefone_formatado = (
+        f'({cliente_db.telefone[:2]}) '
+        f'{cliente_db.telefone[2:7]}-{cliente_db.telefone[7:]}'
+    )
+
+    response = client_api.get(
+        f'/clientes/{cliente_db.id}',
+        headers={'Authorization': f'Bearer {token_admin}'},
+    )
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json()['id'] == cliente_db.id
+    assert response.json()['nome'] == cliente_db.nome
+    assert response.json()['cpf'] == cpf_mascarado
+    assert response.json()['telefone'] == telefone_formatado
+    assert response.json()['endereco'] == cliente_db.endereco
+    assert response.json()['ativo'] == cliente_db.ativo

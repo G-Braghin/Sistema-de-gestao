@@ -219,15 +219,22 @@ def test_buscar_cliente_por_cpf_nao_encontrado(client_service, client_repository
     client_repository_mock.buscar_por_cpf.assert_called_once_with(99999999)
 
 
-def test_buscar_cliente_por_cpf_cliente_inativo(
+def test_buscar_cliente_por_cpf_retorna_cliente_inativo(
     client_service, client_repository_mock, cliente_inativo
 ):
     client_repository_mock.buscar_por_cpf.return_value = cliente_inativo
 
-    with pytest.raises(
-        BusinessRuleError,
-        match='Cliente esta desativado.',
-    ):
-        client_service.buscar_cliente_cpf(10)
+    resultado = client_service.buscar_cliente_cpf(10)
 
+    assert resultado == cliente_inativo
+    assert resultado.ativo is False
     client_repository_mock.buscar_por_cpf.assert_called_once_with(10)
+
+
+def test_buscar_cliente_por_id(client_service, client_repository_mock, cliente):
+    client_repository_mock.buscar_por_id.return_value = cliente
+
+    resultado = client_service.buscar_cliente_id(cliente.id)
+
+    assert resultado == cliente
+    assert resultado.id == cliente.id

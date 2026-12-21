@@ -51,6 +51,19 @@ def buscar_info_cliente_por_cpf(
     return cliente
 
 
+@router.get(
+    '/{id_cliente}',
+    response_model=ClienteDetalhes,
+    dependencies=[
+        Depends(solicitar_permissao(PermissaoCodigo.CLIENTE_VISUALIZAR.value))
+    ],
+)
+def buscar_cliente_id(id_cliente: PositiveInt, service: ClienteServiceDep) -> Cliente:
+    cliente = service.buscar_cliente_id(id_cliente)
+
+    return cliente
+
+
 @router.patch(
     '/{id_cliente}',
     response_model=ClienteDetalhes,
