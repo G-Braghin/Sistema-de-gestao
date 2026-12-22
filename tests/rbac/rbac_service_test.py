@@ -85,7 +85,7 @@ def test_criar_papel_com_permissao_inexistente(
     mock_rbac_repo.buscar_permissoes_id.return_value = []
 
     with pytest.raises(
-        NotFoundError, match='Uma ou mais permissoes nao foram encontradas.'
+        NotFoundError, match='Uma ou mais permissões nao foram encontradas.'
     ):
         rbac_service.criar_papel(
             user_gerente,
@@ -111,7 +111,7 @@ def test_garantir_papel_admin_se_nao_existe(rbac_service, mock_rbac_repo, permis
 
     assert isinstance(papel_criado, Papel)
     assert papel_criado.nome == 'Administrador'
-    assert papel_criado.descricao == 'Tem permissao total ao rescursos do sistema.'
+    assert papel_criado.descricao == 'Tem permissão total aos recursos do sistema.'
     assert papel_criado.protegido is True
 
     mock_rbac_repo.listar_permissoes.assert_called_once()
@@ -224,7 +224,7 @@ def test_deletar_papel_vinculado_a_usuario(
     mock_rbac_repo.existe_usuarios_papel.return_value = True
     with pytest.raises(
         BusinessRuleError,
-        match='Nao e possivel excluir um papel que esta associado a usuarios.',
+        match='Nao e possível excluir um papel que esta associado a usuários.',
     ):
         rbac_service.deletar_papel(user_gerente, papel.id)
 
@@ -269,7 +269,7 @@ def test_editar_permissoes_com_permissoes_duplicadas(
     mock_rbac_repo.buscar_papel_com_permissoes.return_value = papel
     ids = [1, 1, 2, 3, 3]
 
-    with pytest.raises(ValidationError, match='Existem permissoes duplicadas.'):
+    with pytest.raises(ValidationError, match='Existem permissões duplicadas.'):
         rbac_service.editar_permissoes(user_gerente, papel.id, permissoes_ids=ids)
 
 
@@ -282,7 +282,7 @@ def test_editar_permissoes_ids_permissoes_nao_encontrados(
     mock_rbac_repo.buscar_permissoes_id.return_value = ids_encontrados
 
     with pytest.raises(
-        NotFoundError, match='Uma ou mais permissoes nao foram encontradas.'
+        NotFoundError, match='Uma ou mais permissões nao foram encontradas.'
     ):
         rbac_service.editar_permissoes(user_gerente, papel.id, permissoes_ids=ids)
 
@@ -329,4 +329,22 @@ def test_editar_infos_ja_existe(
 
     mock_hierarquia.verificar_hierarquia_papel.assert_called_once_with(
         user_gerente, papel_editar
+    )
+
+
+def test_listar_permissoes(
+    rbac_service, mock_rbac_repo, mock_hierarquia, user_gerente, permissoes
+):
+    permissoes_do_usuario = permissoes[:2]
+    user_gerente.papeis[0].permissoes = permissoes_do_usuario
+    mock_rbac_repo.listar_permissoes.return_value = permissoes
+    mock_hierarquia.filtrar_permissoes_visiveis.return_value = permissoes_do_usuario
+
+    resultado = rbac_service.listar_permissoes(user_gerente)
+
+    assert resultado == permissoes_do_usuario
+
+    mock_rbac_repo.listar_permissoes.assert_called_once()
+    mock_hierarquia.filtrar_permissoes_visiveis.assert_called_once_with(
+        user_gerente, permissoes
     )

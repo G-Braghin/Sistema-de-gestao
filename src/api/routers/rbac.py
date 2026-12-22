@@ -12,9 +12,10 @@ from src.api.schemas.rbac import (
     PapelCriar,
     PapelDetalhes,
     PapelResponse,
+    PermissaoResponse,
 )
 from src.enums import PermissaoCodigo
-from src.models import Papel
+from src.models import Papel, Permissao
 
 router = APIRouter(prefix='/rbac', tags=['rbac'])
 
@@ -116,3 +117,16 @@ def editar_informacoes(
     )
 
     return papel
+
+
+@router.get(
+    '/permissoes',
+    response_model=list[PermissaoResponse],
+    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_VISUALIZAR.value))],
+)
+def listar_permissoes(
+    usuario_logado: UsuarioLogado, service: RbacServiceDep
+) -> list[Permissao]:
+    permissoes = service.listar_permissoes(usuario_logado)
+
+    return permissoes

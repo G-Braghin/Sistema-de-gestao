@@ -55,7 +55,7 @@ class RbacService:
         papel = self._buscar_e_verificar_papel(usuario_logado, papel_id)
         if self.repository.existe_usuarios_papel(papel):
             raise BusinessRuleError(
-                'Nao e possivel excluir um papel que esta associado a usuarios.'
+                'Nao e possível excluir um papel que esta associado a usuários.'
             )
         self.repository.deletar_papel(papel)
 
@@ -102,6 +102,11 @@ class RbacService:
 
         return self.repository.editar_papel(papel)
 
+    def listar_permissoes(self, usuario_logado: Usuario) -> list[Permissao]:
+        permissoes = self.repository.listar_permissoes()
+
+        return self.hierarquia.filtrar_permissoes_visiveis(usuario_logado, permissoes)
+
     @staticmethod
     def _verificar_papel(papel: Papel) -> None:
         if papel is None:
@@ -113,12 +118,12 @@ class RbacService:
         self, permissoes_ids: list[int]
     ) -> list[Permissao]:
         if len(permissoes_ids) != len(set(permissoes_ids)):
-            raise ValidationError('Existem permissoes duplicadas.')
+            raise ValidationError('Existem permissões duplicadas.')
 
         permissoes = self.repository.buscar_permissoes_id(permissoes_ids)
 
         if len(permissoes) != len(set(permissoes_ids)):
-            raise NotFoundError('Uma ou mais permissoes nao foram encontradas.')
+            raise NotFoundError('Uma ou mais permissões nao foram encontradas.')
 
         return permissoes
 
@@ -174,7 +179,7 @@ class RbacService:
         if not admin:
             admin = Papel(
                 nome='Administrador',
-                descricao='Tem permissao total ao rescursos do sistema.',
+                descricao='Tem permissão total aos recursos do sistema.',
                 nivel=100,
                 protegido=True,
             )

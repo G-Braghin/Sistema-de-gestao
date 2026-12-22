@@ -13,7 +13,7 @@ def test_obter_maior_nivel_sem_papel(hierarquia_service, user_funcionario):
     user_funcionario.papeis = []
 
     with pytest.raises(
-        PermissionDeniedError, match='Usuario nao possui papeis atribuidos.'
+        PermissionDeniedError, match='Usuário nao possui papeis atribuídos.'
     ):
         hierarquia_service._obter_maior_nivel(user_funcionario)
 
@@ -44,7 +44,7 @@ def test_verifiar_hierarquia_usuario_alvo_nivel_maior(
 ):
 
     with pytest.raises(
-        PermissionDeniedError, match='Sem permissao para gerenciar este usuario.'
+        PermissionDeniedError, match='Sem permissão para gerenciar este usuário.'
     ):
         hierarquia_service.verificar_hierarquia_usuario(user_funcionario, user_gerente)
 
@@ -72,7 +72,7 @@ def test_verificar_atribuicao_de_papel_superior_igual(
 
     with pytest.raises(
         PermissionDeniedError,
-        match='Sem permissao para atribuir um papel de nivel igual ou superior ao seu.',
+        match='Sem permissão para atribuir um papel de nível igual ou superior ao seu.',
     ):
         hierarquia_service.verificar_atribuicao_papeis(user_gerente, papeis)
 
@@ -92,8 +92,8 @@ def test_verificar_hierarquia_papel_nivel_menor_iguaL(
 ):
     with pytest.raises(
         PermissionDeniedError,
-        match='Sem permissao para gerenciar um papel '
-        'de nivel igual ou superior ao seu.',
+        match='Sem permissão para gerenciar um papel '
+        'de nível igual ou superior ao seu.',
     ):
         hierarquia_service.verificar_hierarquia_papel(user_funcionario, papel_gerente)
 
@@ -113,7 +113,7 @@ def test_verificar_criacao_papel_nivel_superior_ou_igual(
 
     with pytest.raises(
         PermissionDeniedError,
-        match='Sem permissao para criar um papel de nivel igual ou superior ao seu.',
+        match='Sem permissão para criar um papel de nível igual ou superior ao seu.',
     ):
         hierarquia_service.verificar_criacao_papel(user_gerente, nivel)
 
@@ -136,7 +136,7 @@ def test_verificar_edicao_nivel_papel_editar_maior_ou_igual(
     novo_nivel = 10
     with pytest.raises(
         PermissionDeniedError,
-        match='Sem permissao para editar um papel de nivel igual ou superior ao seu.',
+        match='Sem permissão para editar um papel de nível igual ou superior ao seu.',
     ):
         hierarquia_service.verificar_edicao_nivel_papel(
             user_funcionario, papel_gerente, novo_nivel
@@ -150,7 +150,7 @@ def test_verificar_editar_nivel_papel_novo_nivel_maior(
 
     with pytest.raises(
         PermissionDeniedError,
-        match='O novo nivel nao pode ser igual ou superior ao seu.',
+        match='O novo nível nao pode ser igual ou superior ao seu.',
     ):
         hierarquia_service.verificar_edicao_nivel_papel(
             user_gerente, papel_funcionario, novo_nivel
@@ -172,7 +172,7 @@ def test_verificar_permissoes_delegaveis_sem_ter_permissao(
 ):
 
     with pytest.raises(
-        PermissionDeniedError, match='Sem permissao para delegar estas permissoes:'
+        PermissionDeniedError, match='Sem permissão para delegar estas permissões:'
     ):
         hierarquia_service.verificar_permissoes_delegaveis(user_gerente, permissoes)
 
@@ -195,3 +195,14 @@ def test_filtrar_usuario_visiveis(hierarquia_service, user_gerente, user_funcion
     resultado = hierarquia_service.filtrar_usuarios_visiveis(user_gerente, usuarios)
 
     assert resultado == usuarios_esperado
+
+
+def test_filtrar_permissoes_visiveis_para_usuario(
+    hierarquia_service, user_gerente, permissoes
+):
+    permissoes_do_usuario = permissoes[:2]
+    user_gerente.papeis[0].permissoes = permissoes_do_usuario
+
+    resultado = hierarquia_service.filtrar_permissoes_visiveis(user_gerente, permissoes)
+
+    assert resultado == permissoes_do_usuario

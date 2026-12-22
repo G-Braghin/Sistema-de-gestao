@@ -225,3 +225,20 @@ def test_editar_info_papel_service_retorna_erro(
 
     assert response.status_code == status
     assert response.json() == {'detail': mensagem}
+
+
+def test_listar_permissoes_api(client_api, token_admin, permissoes):
+    response = client_api.get(
+        '/rbac/permissoes', headers={'Authorization': f'Bearer {token_admin}'}
+    )
+
+    assert response.status_code == HTTPStatus.OK
+
+    dados = response.json()
+    permissoes_ordenadas = sorted(permissoes, key=lambda perm: perm.codigo)
+
+    assert len(dados) == len(permissoes_ordenadas)
+    assert dados[0]['codigo'] == permissoes_ordenadas[0].codigo
+    assert [item['codigo'] for item in dados] == [
+        perm.codigo for perm in permissoes_ordenadas
+    ]
