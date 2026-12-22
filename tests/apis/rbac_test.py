@@ -64,7 +64,7 @@ def test_listar_papeis_api(client_api, token_admin, papel_admin):
     )
 
     assert response.status_code == HTTPStatus.OK
-    for papel in response.json():
+    for papel in response.json()['papeis']:
         assert papel['id'] == papel_admin.id
         assert papel['nome'] == papel_admin.nome
         assert papel['descricao'] == papel_admin.descricao
@@ -154,7 +154,7 @@ def test_editar_permissoes_api(client_api, token_admin, papel_gerente):
 
     assert response.status_code == HTTPStatus.OK
     assert response.json() == {
-        'mensagem': f'Permissoes de {papel_gerente.nome} alterada com sucesso.'
+        'mensagem': f'Permissões de {papel_gerente.nome} alterada com sucesso.'
     }
 
 
@@ -234,7 +234,7 @@ def test_listar_permissoes_api(client_api, token_admin, permissoes):
 
     assert response.status_code == HTTPStatus.OK
 
-    dados = response.json()
+    dados = response.json()['permissoes']
     permissoes_ordenadas = sorted(permissoes, key=lambda perm: perm.codigo)
 
     assert len(dados) == len(permissoes_ordenadas)

@@ -40,3 +40,11 @@ class PapelResponse(PapelResumo):
 
 class PapelDetalhes(PapelResponse):
     permissoes: list[PermissaoResponse]
+
+
+class PermissaoListar(BaseModel):
+    permissoes: list[PermissaoResponse]
+
+
+class PapelListar(BaseModel):
+    papeis: list[PapelResponse]

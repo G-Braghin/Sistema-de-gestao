@@ -93,26 +93,6 @@ def buscar_usuario(
 
 
 @router.patch(
-    '/{id_usuario}/status',
-    response_model=Mensagem,
-    dependencies=[
-        Depends(solicitar_permissao(PermissaoCodigo.USUARIO_ALTERAR_STATUS.value))
-    ],
-)
-def atualizar_status(
-    usuario_logado: UsuarioLogado,
-    id_usuario: PositiveInt,
-    dados: AtualizarStatus,
-    service: UsuarioServiceDep,
-) -> dict[str, str]:
-
-    usuario = service.atualizar_status(usuario_logado, id_usuario, dados.ativo)
-    status = 'ativado' if usuario.ativo else 'desativado'
-
-    return {'mensagem': f'Usuario {usuario.nome} {status} com sucesso.'}
-
-
-@router.patch(
     '/{id_usuario}/senha',
     response_model=Mensagem,
     dependencies=[
@@ -130,6 +110,26 @@ def resetar_senha(
     return {'mensagem': f'Senha de {usuario.nome} redefinida com sucesso.'}
 
 
+@router.patch(
+    '/{id_usuario}/status',
+    response_model=Mensagem,
+    dependencies=[
+        Depends(solicitar_permissao(PermissaoCodigo.USUARIO_ALTERAR_STATUS.value))
+    ],
+)
+def atualizar_status(
+    usuario_logado: UsuarioLogado,
+    id_usuario: PositiveInt,
+    dados: AtualizarStatus,
+    service: UsuarioServiceDep,
+) -> dict[str, str]:
+
+    usuario = service.atualizar_status(usuario_logado, id_usuario, dados.ativo)
+    status = 'ativado' if usuario.ativo else 'desativado'
+
+    return {'mensagem': f'Usuário {usuario.nome} {status} com sucesso.'}
+
+
 @router.put(
     '/{id_usuario}/papeis',
     response_model=Mensagem,
@@ -143,4 +143,4 @@ def atribuir_papeis(
 ) -> dict[str, str]:
     usuario = service.atribuir_papel(usuario_logado, id_usuario, dados.papeis_ids)
 
-    return {'mensagem': f'Papel atribuido a {usuario.nome} com sucesso.'}
+    return {'mensagem': f'Papel atribuído a {usuario.nome} com sucesso.'}

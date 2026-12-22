@@ -11,8 +11,9 @@ from src.api.schemas.rbac import (
     PapelAtualizarInfo,
     PapelCriar,
     PapelDetalhes,
+    PapelListar,
     PapelResponse,
-    PermissaoResponse,
+    PermissaoListar,
 )
 from src.enums import PermissaoCodigo
 from src.models import Papel, Permissao
@@ -42,7 +43,7 @@ def criar_papel(
 
 @router.get(
     '/papeis',
-    response_model=list[PapelResponse],
+    response_model=PapelListar,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_LISTAR.value))],
 )
 def listar_papeis(
@@ -50,7 +51,20 @@ def listar_papeis(
 ) -> list[Papel]:
     papeis = service.listar_papeis(usuario_logado)
 
-    return papeis
+    return {'papeis': papeis}
+
+
+@router.get(
+    '/permissoes',
+    response_model=PermissaoListar,
+    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_VISUALIZAR.value))],
+)
+def listar_permissoes(
+    usuario_logado: UsuarioLogado, service: RbacServiceDep
+) -> list[Permissao]:
+    permissoes = service.listar_permissoes(usuario_logado)
+
+    return {'permissoes': permissoes}
 
 
 @router.get(
@@ -64,37 +78,6 @@ def buscar_papel(
     papel = service.buscar_papel_detalhes(usuario_logado, papel_id)
 
     return papel
-
-
-@router.delete(
-    '/papeis/{papel_id}',
-    response_model=Mensagem,
-    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_GERENCIAR.value))],
-)
-def deletar_papel(
-    usuario_logado: UsuarioLogado, papel_id: PositiveInt, service: RbacServiceDep
-) -> dict[str, str]:
-    service.deletar_papel(usuario_logado, papel_id)
-
-    return {'mensagem': 'Papel deletado com sucesso!'}
-
-
-@router.put(
-    '/papeis/{papel_id}/permissoes',
-    response_model=Mensagem,
-    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_GERENCIAR.value))],
-)
-def editar_permissoes(
-    usuario_logado: UsuarioLogado,
-    papel_id: PositiveInt,
-    dados: EditarPermissoes,
-    service: RbacServiceDep,
-) -> dict[str, str]:
-    papel = service.editar_permissoes(
-        usuario_logado, papel_id, permissoes_ids=dados.permissoes_ids
-    )
-
-    return {'mensagem': f'Permissoes de {papel.nome} alterada com sucesso.'}
 
 
 @router.patch(
@@ -119,14 +102,32 @@ def editar_informacoes(
     return papel
 
 
-@router.get(
-    '/permissoes',
-    response_model=list[PermissaoResponse],
-    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_VISUALIZAR.value))],
+@router.put(
+    '/papeis/{papel_id}/permissoes',
+    response_model=Mensagem,
+    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_GERENCIAR.value))],
 )
-def listar_permissoes(
-    usuario_logado: UsuarioLogado, service: RbacServiceDep
-) -> list[Permissao]:
-    permissoes = service.listar_permissoes(usuario_logado)
+def editar_permissoes(
+    usuario_logado: UsuarioLogado,
+    papel_id: PositiveInt,
+    dados: EditarPermissoes,
+    service: RbacServiceDep,
+) -> dict[str, str]:
+    papel = service.editar_permissoes(
+        usuario_logado, papel_id, permissoes_ids=dados.permissoes_ids
+    )
 
-    return permissoes
+    return {'mensagem': f'Permissões de {papel.nome} alterada com sucesso.'}
+
+
+@router.delete(
+    '/papeis/{papel_id}',
+    response_model=Mensagem,
+    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PAPEL_GERENCIAR.value))],
+)
+def deletar_papel(
+    usuario_logado: UsuarioLogado, papel_id: PositiveInt, service: RbacServiceDep
+) -> dict[str, str]:
+    service.deletar_papel(usuario_logado, papel_id)
+
+    return {'mensagem': 'Papel deletado com sucesso!'}

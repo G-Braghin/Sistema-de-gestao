@@ -178,7 +178,7 @@ def test_atualizar_status_usuario_ativo_para_inativo_api(
 
     assert response.status_code == HTTPStatus.OK
     assert response.json() == {
-        'mensagem': f'Usuario {funcionario.nome} desativado com sucesso.'
+        'mensagem': f'Usuário {funcionario.nome} desativado com sucesso.'
     }
 
 
@@ -193,7 +193,7 @@ def test_atualizar_status_usuario_inativo_para_ativo_api(
 
     assert response.status_code == HTTPStatus.OK
     assert response.json() == {
-        'mensagem': f'Usuario {funcionario_inativo.nome} ativado com sucesso.'
+        'mensagem': f'Usuário {funcionario_inativo.nome} ativado com sucesso.'
     }
 
 
@@ -289,7 +289,7 @@ def test_atribuir_papeis_api(client_api, token_admin, funcionario, papel_gerente
     )
     assert response.status_code == HTTPStatus.OK
     assert response.json() == {
-        'mensagem': f'Papel atribuido a {funcionario.nome} com sucesso.'
+        'mensagem': f'Papel atribuído a {funcionario.nome} com sucesso.'
     }
 
 

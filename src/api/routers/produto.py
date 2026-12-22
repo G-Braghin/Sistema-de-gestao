@@ -29,6 +29,17 @@ def cadastrar_produto(dados: ProdutoCadastro, service: ProdutoServiceDep) -> Pro
     return produto
 
 
+@router.get(
+    '',
+    response_model=ListarProdutos,
+    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PRODUTO_LISTAR.value))],
+)
+def listar_produto(service: ProdutoServiceDep) -> dict[str, list[Produto]]:
+    produtos = service.listar_produtos()
+
+    return {'produtos': produtos}
+
+
 @router.patch(
     '/{id_produto}',
     response_model=ProdutoInfo,
@@ -42,14 +53,3 @@ def atualizar_info(
     produto = service.atualizar(id_produto, nome=dados.nome, preco=dados.preco)
 
     return produto
-
-
-@router.get(
-    '',
-    response_model=ListarProdutos,
-    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.PRODUTO_LISTAR.value))],
-)
-def listar_produto(service: ProdutoServiceDep) -> dict[str, list[Produto]]:
-    produtos = service.listar_produtos()
-
-    return {'produtos': produtos}

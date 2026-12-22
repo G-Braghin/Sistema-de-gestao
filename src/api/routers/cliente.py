@@ -36,6 +36,20 @@ def cadastrar_cliente(dados: ClienteCadastro, service: ClienteServiceDep) -> Cli
 
 
 @router.get(
+    '',
+    response_model=ClienteListar,
+    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.CLIENTE_LISTAR.value))],
+)
+def listar_clientes(
+    filtro: Annotated[FiltroClienteListar, Query()],
+    service: ClienteServiceDep,
+) -> dict[str, list[Cliente]]:
+    clientes = service.listar(filtro.ativo)
+
+    return {'clientes': clientes}
+
+
+@router.get(
     '/cpf',
     response_model=ClienteDetalhes,
     dependencies=[
@@ -94,25 +108,11 @@ def atualizar_cliente(
 )
 def mudar_status_cliente(
     id_cliente: PositiveInt,
-    status: AtualizarStatus,
+    dados: AtualizarStatus,
     service: ClienteServiceDep,
 ) -> dict[str, str]:
 
-    cliente = service.atualizar_status(id_cliente, status.ativo)
+    cliente = service.atualizar_status(id_cliente, dados.ativo)
     status = 'ativado' if cliente.ativo else 'desativado'
 
     return {'mensagem': f'Cliente {cliente.nome} {status} com sucesso.'}
-
-
-@router.get(
-    '',
-    response_model=ClienteListar,
-    dependencies=[Depends(solicitar_permissao(PermissaoCodigo.CLIENTE_LISTAR.value))],
-)
-def listar_clientes(
-    filtro: Annotated[FiltroClienteListar, Query()],
-    service: ClienteServiceDep,
-) -> dict[str, list[Cliente]]:
-    clientes = service.listar(filtro.ativo)
-
-    return {'clientes': clientes}

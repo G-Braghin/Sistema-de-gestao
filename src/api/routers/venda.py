@@ -74,7 +74,7 @@ def listar_resumo(
     response_model=VendaResponse,
     dependencies=[Depends(solicitar_permissao(PermissaoCodigo.VENDA_VISUALIZAR.value))],
 )
-def listar_detalhe(id_venda: PositiveInt, service: VendaServiceDep) -> Venda:
+def buscar_venda(id_venda: PositiveInt, service: VendaServiceDep) -> Venda:
     venda = service.listar_venda_itens(id_venda)
 
     return venda
