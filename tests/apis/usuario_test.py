@@ -322,3 +322,31 @@ def test_atribuir_papeis_service_retorna_erro(
     )
 
     assert response.status_code == status
+
+
+def test_dados_usuario_logado_api(client_api, token_funcionario, funcionario):
+    cod_permissoes = sorted({
+        perm.codigo for papel in funcionario.papeis for perm in papel.permissoes
+    })
+    papeis_esperados = [
+        {
+            'id': papel.id,
+            'nome': papel.nome,
+            'descricao': papel.descricao,
+            'nivel': papel.nivel,
+        }
+        for papel in funcionario.papeis
+    ]
+
+    response = client_api.get(
+        '/usuarios/me',
+        headers={'Authorization': f'Bearer {token_funcionario}'},
+    )
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json() == {
+        'id': funcionario.id,
+        'nome': funcionario.nome,
+        'papeis': papeis_esperados,
+        'permissoes': cod_permissoes,
+    }

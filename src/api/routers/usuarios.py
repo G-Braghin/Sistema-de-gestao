@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import PositiveInt
@@ -15,6 +15,7 @@ from src.api.schemas.usuario import (
     UsuarioCadastro,
     UsuarioDetalhes,
     UsuarioLista,
+    UsuarioPerfil,
     UsuarioPublico,
 )
 from src.enums import PermissaoCodigo
@@ -24,6 +25,20 @@ router = APIRouter(prefix='/usuarios', tags=['usuarios'])
 
 
 # Conta usuario
+@router.get('/me', response_model=UsuarioPerfil)
+def dados_usuario_logado(usuario_logado: UsuarioLogado) -> dict[str, Any]:
+    cod_permissoes = sorted({
+        perm.codigo for papel in usuario_logado.papeis for perm in papel.permissoes
+    })
+
+    return {
+        'id': usuario_logado.id,
+        'nome': usuario_logado.nome,
+        'papeis': usuario_logado.papeis,
+        'permissoes': cod_permissoes,
+    }
+
+
 @router.patch(
     '/senha',
     response_model=Mensagem,

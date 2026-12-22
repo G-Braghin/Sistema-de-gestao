@@ -49,3 +49,10 @@ class UsuarioLista(BaseModel):
 
 class UsuarioAtualizarPapel(BaseModel):
     papeis_ids: list[PositiveInt]
+
+
+class UsuarioPerfil(BaseModel):
+    id: int
+    nome: str
+    papeis: list[PapelResponse]
+    permissoes: list[str]
